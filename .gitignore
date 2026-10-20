@@ -3,6 +3,10 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+local.properties
+.gradle/
+build/
+
 
 # Logs
 npm-debug.log*

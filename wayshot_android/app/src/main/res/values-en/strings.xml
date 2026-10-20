@@ -1,0 +1,49 @@
+<resources>
+    <string name="app_name">WayShot</string>
+    <string name="app_tagline">Aesthetic Photo Editor</string>
+    
+    <!-- Actions -->
+    <string name="pick_image">Choose Photo</string>
+    <string name="export">Export</string>
+    <string name="save_to_library">Save to Library</string>
+    <string name="share">Share</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="compare">Hold to Compare</string>
+    <string name="reset">Reset</string>
+    <string name="cancel">Cancel</string>
+    <string name="apply">Apply</string>
+    
+    <!-- Navigation Tools -->
+    <string name="tool_filters">Filters</string>
+    <string name="tool_adjust">Adjust</string>
+    <string name="tool_curves">Curves</string>
+    <string name="tool_hsl">HSL</string>
+    <string name="tool_effects">Effects</string>
+    <string name="tool_crop">Crop</string>
+    <string name="tool_text">Text &amp; Sticker</string>
+    <string name="tool_border">Borders</string>
+    
+    <!-- Adjustments -->
+    <string name="adj_brightness">Brightness</string>
+    <string name="adj_contrast">Contrast</string>
+    <string name="adj_saturation">Saturation</string>
+    <string name="adj_sharpen">Sharpen</string>
+    <string name="adj_warmth">Warmth</string>
+    <string name="adj_highlights">Highlights</string>
+    <string name="adj_shadows">Shadows</string>
+    <string name="filter_intensity">Filter Intensity</string>
+    
+    <!-- Effects -->
+    <string name="fx_grain">Film Grain</string>
+    <string name="fx_dust">Dust &amp; Scratches</string>
+    <string name="fx_leaks">Light Leaks</string>
+    <string name="fx_glow">Soft Glow</string>
+    <string name="fx_chroma">Chroma / Prism</string>
+    <string name="fx_vhs">VHS Scanlines</string>
+    
+    <!-- Export Notifications -->
+    <string name="export_success">Saved successfully to Pictures/WayShot!</string>
+    <string name="export_failed">Export failed. Please try again.</string>
+    <string name="exporting">Rendering high-resolution image…</string>
+</resources>

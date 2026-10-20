@@ -1,0 +1,49 @@
+<resources>
+    <string name="app_name">WayShot</string>
+    <string name="app_tagline">Aesthetic Photo Editor</string>
+    
+    <!-- Actions -->
+    <string name="pick_image">Chọn ảnh</string>
+    <string name="export">Xuất ảnh</string>
+    <string name="save_to_library">Lưu vào thư viện</string>
+    <string name="share">Chia sẻ</string>
+    <string name="undo">Hoàn tác</string>
+    <string name="redo">Làm lại</string>
+    <string name="compare">So sánh ảnh gốc</string>
+    <string name="reset">Đặt lại</string>
+    <string name="cancel">Huỷ</string>
+    <string name="apply">Áp dụng</string>
+    
+    <!-- Navigation Tools -->
+    <string name="tool_filters">Bộ lọc</string>
+    <string name="tool_adjust">Chỉnh màu</string>
+    <string name="tool_curves">Curves</string>
+    <string name="tool_hsl">HSL</string>
+    <string name="tool_effects">Hiệu ứng</string>
+    <string name="tool_crop">Cắt góc</string>
+    <string name="tool_text">Chữ &amp; Sticker</string>
+    <string name="tool_border">Khung viền</string>
+    
+    <!-- Adjustments -->
+    <string name="adj_brightness">Độ sáng</string>
+    <string name="adj_contrast">Tương phản</string>
+    <string name="adj_saturation">Độ bão hoà</string>
+    <string name="adj_sharpen">Độ sắc nét</string>
+    <string name="adj_warmth">Nhiệt độ màu</string>
+    <string name="adj_highlights">Vùng sáng</string>
+    <string name="adj_shadows">Vùng tối</string>
+    <string name="filter_intensity">Cường độ bộ lọc</string>
+    
+    <!-- Effects -->
+    <string name="fx_grain">Hạt phim (Grain)</string>
+    <string name="fx_dust">Bụi xước (Dust)</string>
+    <string name="fx_leaks">Vệt sáng (Light Leaks)</string>
+    <string name="fx_glow">Toả sáng mờ (Glow)</string>
+    <string name="fx_chroma">Tán sắc (Chroma)</string>
+    <string name="fx_vhs">Nhiễu sọc (VHS)</string>
+    
+    <!-- Export Notifications -->
+    <string name="export_success">Đã lưu ảnh thành công vào Pictures/WayShot!</string>
+    <string name="export_failed">Không thể lưu ảnh. Vui lòng thử lại.</string>
+    <string name="exporting">Đang kết xuất ảnh chất lượng cao…</string>
+</resources>
