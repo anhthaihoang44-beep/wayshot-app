@@ -1,12 +1,12 @@
-﻿name: 🍎 WayShot iOS — Build Unsigned IPA (Sideloadly)
+name: 🍎 WayShot iOS — Build Unsigned IPA (Sideloadly)
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, master, develop ]
     paths:
       - 'wayshot_ios/**'
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
     paths:
       - 'wayshot_ios/**'
   workflow_dispatch:   # Chạy thủ công bất cứ lúc nào từ GitHub UI
