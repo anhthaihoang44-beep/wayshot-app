@@ -37,6 +37,10 @@ public final class EditorViewModel: ObservableObject {
                 self.uiState.presets = presets
             } catch {
                 print("Failed to load presets: \(error)")
+                PrivacyCompliantAnalyticsService.shared.logError(
+                    errorDescription: error.localizedDescription,
+                    domain: "PresetRepository"
+                )
             }
         }
     }
@@ -112,6 +116,10 @@ public final class EditorViewModel: ObservableObject {
         uiState.canUndo = editSession.canUndo
         uiState.canRedo = editSession.canRedo
 
+        if let p = preset {
+            PrivacyCompliantAnalyticsService.shared.logPresetSelected(presetId: p.id, isPro: p.isPro)
+        }
+
         triggerRenderPreview()
     }
 
@@ -130,6 +138,30 @@ public final class EditorViewModel: ObservableObject {
     public func updateAdjustments(_ adjustments: Adjustments) {
         var newState = editSession.currentState
         newState.adjustments = adjustments
+        editSession.pushState(newState)
+
+        uiState.editState = newState
+        uiState.canUndo = editSession.canUndo
+        uiState.canRedo = editSession.canRedo
+
+        triggerRenderPreview()
+    }
+
+    public func updateCurves(_ curves: Curves) {
+        var newState = editSession.currentState
+        newState.curves = curves
+        editSession.pushState(newState)
+
+        uiState.editState = newState
+        uiState.canUndo = editSession.canUndo
+        uiState.canRedo = editSession.canRedo
+
+        triggerRenderPreview()
+    }
+
+    public func updateHsl(_ hsl: HslAdjustment) {
+        var newState = editSession.currentState
+        newState.hsl = hsl
         editSession.pushState(newState)
 
         uiState.editState = newState
@@ -238,6 +270,12 @@ public final class EditorViewModel: ObservableObject {
         uiState.isExporting = true
         uiState.exportMessage = "Rendering high-resolution image..."
 
+        let startTime = Date()
+        PrivacyCompliantAnalyticsService.shared.logExportStarted(
+            format: format.label,
+            isProFeature: quality >= 1.0
+        )
+
         Task {
             let state = self.uiState.editState
             let preset = self.uiState.selectedPreset
@@ -255,11 +293,29 @@ public final class EditorViewModel: ObservableObject {
                     quality: quality
                 )
 
+                let duration = Date().timeIntervalSince(startTime)
+                PrivacyCompliantAnalyticsService.shared.logExportCompleted(
+                    format: format.label,
+                    durationSeconds: duration,
+                    success: true
+                )
+
                 self.uiState.isExporting = false
                 self.uiState.exportedURL = savedURL
                 self.uiState.exportMessage = "Saved successfully to Photos/WayShot!"
                 onComplete(savedURL)
             } catch {
+                let duration = Date().timeIntervalSince(startTime)
+                PrivacyCompliantAnalyticsService.shared.logExportCompleted(
+                    format: format.label,
+                    durationSeconds: duration,
+                    success: false
+                )
+                PrivacyCompliantAnalyticsService.shared.logError(
+                    errorDescription: error.localizedDescription,
+                    domain: "PhotoExport"
+                )
+
                 self.uiState.isExporting = false
                 self.uiState.exportMessage = "Export failed: \(error.localizedDescription)"
                 onComplete(nil)

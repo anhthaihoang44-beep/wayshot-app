@@ -11,6 +11,7 @@ public struct EditorView: View {
     @State private var isCameraPresented: Bool = false
     @State private var isPhotoPickerPresented: Bool = false
     @State private var isShareSheetPresented: Bool = false
+    @State private var isPaywallPresented: Bool = false
     @State private var shareURL: URL? = nil
 
     public init() {}
@@ -41,6 +42,9 @@ public struct EditorView: View {
                     },
                     onExportClick: {
                         isExportDialogOpen = true
+                    },
+                    onOpenPaywall: {
+                        isPaywallPresented = true
                     }
                 )
 
@@ -170,7 +174,8 @@ public struct EditorView: View {
                                     selectedPresetId: uiState.editState.selectedPresetId,
                                     presetIntensity: uiState.editState.presetIntensity,
                                     onSelectPreset: { viewModel.selectPreset($0) },
-                                    onIntensityChange: { viewModel.setPresetIntensity($0) }
+                                    onIntensityChange: { viewModel.setPresetIntensity($0) },
+                                    onRequirePro: { isPaywallPresented = true }
                                 )
                             case .adjust:
                                 AdjustmentsPanel(
@@ -178,6 +183,22 @@ public struct EditorView: View {
                                         get: { uiState.editState.adjustments },
                                         set: { viewModel.updateAdjustments($0) }
                                     )
+                                )
+                            case .curves:
+                                CurvesPanel(
+                                    curves: Binding(
+                                        get: { uiState.editState.curves },
+                                        set: { viewModel.updateCurves($0) }
+                                    ),
+                                    onRequirePro: { isPaywallPresented = true }
+                                )
+                            case .hsl:
+                                HslPanel(
+                                    hsl: Binding(
+                                        get: { uiState.editState.hsl },
+                                        set: { viewModel.updateHsl($0) }
+                                    ),
+                                    onRequirePro: { isPaywallPresented = true }
                                 )
                             case .effects:
                                 EffectsPanel(
@@ -255,6 +276,10 @@ public struct EditorView: View {
             if let url = shareURL {
                 ShareSheet(activityItems: [url])
             }
+        }
+        // Pro Paywall sheet (ADR-007)
+        .sheet(isPresented: $isPaywallPresented) {
+            ProPaywallView(sourceTrigger: "editor_upgrade")
         }
     }
 }

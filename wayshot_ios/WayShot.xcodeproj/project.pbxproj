@@ -43,6 +43,12 @@
 		1034 /* presets_manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 2034 /* presets_manifest.json */; };
 		1035 /* EditSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2035 /* EditSessionTests.swift */; };
 		1036 /* ColorMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2036 /* ColorMathTests.swift */; };
+		1037 /* ProSubscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2039 /* ProSubscriptionManager.swift */; };
+		1038 /* ProPaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2040 /* ProPaywallView.swift */; };
+		1039 /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2041 /* AnalyticsService.swift */; };
+		1040 /* CurvesPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2042 /* CurvesPanel.swift */; };
+		1041 /* HslPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2043 /* HslPanel.swift */; };
+		1042 /* ADRArchitectureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2044 /* ADRArchitectureTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -85,6 +91,12 @@
 		2036 /* ColorMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorMathTests.swift; sourceTree = "<group>"; };
 		2037 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2038 /* WayShotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WayShotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2039 /* ProSubscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProSubscriptionManager.swift; sourceTree = "<group>"; };
+		2040 /* ProPaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProPaywallView.swift; sourceTree = "<group>"; };
+		2041 /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
+		2042 /* CurvesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvesPanel.swift; sourceTree = "<group>"; };
+		2043 /* HslPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HslPanel.swift; sourceTree = "<group>"; };
+		2044 /* ADRArchitectureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADRArchitectureTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,8 +152,17 @@
 			children = (
 				4021 /* Models */,
 				4022 /* Repositories */,
+				4023 /* Services */,
 			);
 			path = Domain;
+			sourceTree = "<group>";
+		};
+		4023 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				2039 /* ProSubscriptionManager.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		4021 /* Models */ = {
@@ -173,8 +194,17 @@
 				4031 /* Repositories */,
 				4032 /* Image */,
 				4033 /* Render */,
+				4034 /* Analytics */,
 			);
 			path = Data;
+			sourceTree = "<group>";
+		};
+		4034 /* Analytics */ = {
+			isa = PBXGroup;
+			children = (
+				2041 /* AnalyticsService.swift */,
+			);
+			path = Analytics;
 			sourceTree = "<group>";
 		};
 		4031 /* Repositories */ = {
@@ -212,8 +242,17 @@
 				4041 /* Theme */,
 				4042 /* Components */,
 				4043 /* Editor */,
+				4044 /* Paywall */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		4044 /* Paywall */ = {
+			isa = PBXGroup;
+			children = (
+				2040 /* ProPaywallView.swift */,
+			);
+			path = Paywall;
 			sourceTree = "<group>";
 		};
 		4041 /* Theme */ = {
@@ -237,6 +276,8 @@
 				2011 /* BorderCropPanel.swift */,
 				2012 /* InteractiveSplitSlider.swift */,
 				2013 /* ExportDialog.swift */,
+				2042 /* CurvesPanel.swift */,
+				2043 /* HslPanel.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -273,6 +314,7 @@
 			children = (
 				2035 /* EditSessionTests.swift */,
 				2036 /* ColorMathTests.swift */,
+				2044 /* ADRArchitectureTests.swift */,
 			);
 			path = WayShotTests;
 			sourceTree = "<group>";
@@ -410,6 +452,11 @@
 				1031 /* WayShotMetalRenderer.swift in Sources */,
 				1032 /* HeadlessImageExporter.swift in Sources */,
 				1033 /* Pickers.swift in Sources */,
+				1037 /* ProSubscriptionManager.swift in Sources */,
+				1038 /* ProPaywallView.swift in Sources */,
+				1039 /* AnalyticsService.swift in Sources */,
+				1040 /* CurvesPanel.swift in Sources */,
+				1041 /* HslPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -419,6 +466,7 @@
 			files = (
 				1035 /* EditSessionTests.swift in Sources */,
 				1036 /* ColorMathTests.swift in Sources */,
+				1042 /* ADRArchitectureTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

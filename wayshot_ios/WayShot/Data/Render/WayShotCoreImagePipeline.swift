@@ -83,8 +83,10 @@ public final class WayShotCoreImagePipeline {
         let borderWidth = state.border.widthPercent
 
         let splitX = splitPosition
+        let hasCustomCurves = !state.curves.isLinear()
+        let hasCustomHsl = !state.hsl.isDefault()
 
-        // Process pixel data matching Shaders.kt 100%
+        // Process pixel data matching Shaders.kt & ADR-003 non-destructive specification
         let totalPixels = width * height
         for i in 0..<totalPixels {
             let offset = i * 4
@@ -138,11 +140,38 @@ public final class WayShotCoreImagePipeline {
             g = max(0.0, min(1.0, g))
             b = max(0.0, min(1.0, b))
 
+            // 2. Master & RGB Curves (ADR-004 / ADR-007)
+            if hasCustomCurves {
+                r = Self.evaluateCurve(points: state.curves.rgb, value: r)
+                g = Self.evaluateCurve(points: state.curves.rgb, value: g)
+                b = Self.evaluateCurve(points: state.curves.rgb, value: b)
+
+                r = Self.evaluateCurve(points: state.curves.red, value: r)
+                g = Self.evaluateCurve(points: state.curves.green, value: g)
+                b = Self.evaluateCurve(points: state.curves.blue, value: b)
+            }
+
+            // 3. 8-Band HSL Fine Adjustment (ADR-004 / ADR-007)
+            if hasCustomHsl {
+                let (h, s, l) = Self.rgbToHsl(r: r, g: g, b: b)
+                let band = Self.bandForHue(h)
+                if let channel = state.hsl.bands[band], (channel.hue != 0 || channel.saturation != 0 || channel.luminance != 0) {
+                    var newH = (h + channel.hue).truncatingRemainder(dividingBy: 360.0)
+                    if newH < 0 { newH += 360.0 }
+                    let newS = max(0.0, min(1.0, s * (1.0 + channel.saturation / 100.0)))
+                    let newL = max(0.0, min(1.0, l + channel.luminance / 200.0))
+                    let (newR, newG, newB) = Self.hslToRgb(h: newH, s: newS, l: newL)
+                    r = newR
+                    g = newG
+                    b = newB
+                }
+            }
+
             let adjR = r
             let adjG = g
             let adjB = b
 
-            // 2. Preset Filter
+            // 4. Preset Filter (ADR-005 Shared Preset Format)
             if hasPreset {
                 var pR = adjR
                 var pG = adjG
@@ -187,7 +216,7 @@ public final class WayShotCoreImagePipeline {
                 b = adjB * (1.0 - pIntensity) + pB * pIntensity
             }
 
-            // 3. Effects: Grain & VHS
+            // 5. Effects: Grain & VHS
             if totalGrain > 0.001 {
                 let pseudoNoise = (sin(u * 12.9898 + v * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1.0) - 0.5
                 let noise = pseudoNoise * totalGrain * 0.35
@@ -203,7 +232,7 @@ public final class WayShotCoreImagePipeline {
                 b = max(0.0, min(1.0, b - scanline))
             }
 
-            // 4. Borders
+            // 6. Borders
             if borderType == .polaroid {
                 let topBorder = borderWidth * 0.6
                 let sideBorder = borderWidth * 0.6
@@ -240,5 +269,84 @@ public final class WayShotCoreImagePipeline {
 
         guard let outputCGImage = context.makeImage() else { return image }
         return UIImage(cgImage: outputCGImage, scale: image.scale, orientation: image.imageOrientation)
+    }
+
+    // MARK: - Mathematical Helpers for Curves & HSL
+
+    public static func evaluateCurve(points: [CurvePoint], value: Float) -> Float {
+        guard !points.isEmpty else { return value }
+        if value <= points.first!.x { return points.first!.y }
+        if value >= points.last!.x { return points.last!.y }
+        for i in 0..<(points.count - 1) {
+            let p0 = points[i]
+            let p1 = points[i + 1]
+            if value >= p0.x && value <= p1.x {
+                let range = max(0.0001, p1.x - p0.x)
+                let t = (value - p0.x) / range
+                return p0.y + t * (p1.y - p0.y)
+            }
+        }
+        return value
+    }
+
+    public static func rgbToHsl(r: Float, g: Float, b: Float) -> (h: Float, s: Float, l: Float) {
+        let maxVal = max(r, max(g, b))
+        let minVal = min(r, min(g, b))
+        let delta = maxVal - minVal
+        var h: Float = 0
+        var s: Float = 0
+        let l: Float = (maxVal + minVal) / 2.0
+
+        if delta > 0.0001 {
+            s = l > 0.5 ? delta / (2.0 - maxVal - minVal) : delta / (maxVal + minVal)
+            if maxVal == r {
+                h = ((g - b) / delta) + (g < b ? 6.0 : 0.0)
+            } else if maxVal == g {
+                h = ((b - r) / delta) + 2.0
+            } else {
+                h = ((r - g) / delta) + 4.0
+            }
+            h *= 60.0
+        }
+        return (h, s, l)
+    }
+
+    public static func hslToRgb(h: Float, s: Float, l: Float) -> (r: Float, g: Float, b: Float) {
+        if s < 0.0001 {
+            return (l, l, l)
+        }
+        let q = l < 0.5 ? l * (1.0 + s) : l + s - l * s
+        let p = 2.0 * l - q
+        let hk = h / 360.0
+        let tr = (hk + 1.0 / 3.0).truncatingRemainder(dividingBy: 1.0)
+        let tg = hk.truncatingRemainder(dividingBy: 1.0)
+        let tb = (hk - 1.0 / 3.0 + 1.0).truncatingRemainder(dividingBy: 1.0)
+
+        func hueToRgb(_ t: Float) -> Float {
+            var tc = t
+            if tc < 0 { tc += 1.0 }
+            if tc > 1 { tc -= 1.0 }
+            if tc < 1.0 / 6.0 { return p + (q - p) * 6.0 * tc }
+            if tc < 1.0 / 2.0 { return q }
+            if tc < 2.0 / 3.0 { return p + (q - p) * (2.0 / 3.0 - tc) * 6.0 }
+            return p
+        }
+
+        return (hueToRgb(tr), hueToRgb(tg), hueToRgb(tb))
+    }
+
+    public static func bandForHue(_ hue: Float) -> HslBand {
+        let h = hue.truncatingRemainder(dividingBy: 360.0)
+        switch h {
+        case 345...360, 0..<15: return .red
+        case 15..<45: return .orange
+        case 45..<75: return .yellow
+        case 75..<165: return .green
+        case 165..<195: return .aqua
+        case 195..<255: return .blue
+        case 255..<285: return .purple
+        case 285..<345: return .magenta
+        default: return .red
+        }
     }
 }

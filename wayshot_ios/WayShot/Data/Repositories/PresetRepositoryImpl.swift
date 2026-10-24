@@ -1,24 +1,84 @@
 import Foundation
+import CryptoKit
 
 public final class PresetRepositoryImpl: PresetRepository {
 
+    private let fileManager = FileManager.default
+    private let cacheFileName = "wayshot_presets_cache.json"
+
+    private var cacheFileURL: URL {
+        let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return cachesDir.appendingPathComponent(cacheFileName)
+    }
+
     public init() {}
 
+    /// Retrieves presets following the ADR-006 three-tier fallback:
+    /// Tier 1: Local Disk Cache (if exists & valid)
+    /// Tier 2: Bundled Starter Kit (`presets_manifest.json`)
+    /// Tier 3: In-Memory Default Safe Fallback
     public func getPresets() async throws -> [Preset] {
-        // Try loading from Bundle
-        if let url = Bundle.main.url(forResource: "presets_manifest", withExtension: "json", subdirectory: "Presets") ??
-                     Bundle.main.url(forResource: "presets_manifest", withExtension: "json") {
-            do {
-                let data = try Data(contentsOf: url)
-                let presets = try JSONDecoder().decode([Preset].self, from: data)
-                return presets
-            } catch {
-                print("Failed to decode presets from bundle: \(error)")
+        // 1. Try disk cache first
+        if fileManager.fileExists(atPath: cacheFileURL.path),
+           let cachedData = try? Data(contentsOf: cacheFileURL),
+           let cachedPresets = try? JSONDecoder().decode([Preset].self, from: cachedData),
+           !cachedPresets.isEmpty {
+            return cachedPresets
+        }
+
+        // 2. Fallback to App Bundle Starter Kit
+        if let bundleURL = Bundle.main.url(forResource: "presets_manifest", withExtension: "json", subdirectory: "Presets") ??
+                           Bundle.main.url(forResource: "presets_manifest", withExtension: "json"),
+           let bundleData = try? Data(contentsOf: bundleURL),
+           let bundlePresets = try? JSONDecoder().decode([Preset].self, from: bundleData),
+           !bundlePresets.isEmpty {
+            return bundlePresets
+        }
+
+        // 3. Fallback to built-in code defaults
+        return defaultBuiltinPresets()
+    }
+
+    /// Synchronizes new presets from remote CDN with SHA-256 checksum verification (ADR-006)
+    public func syncFromRemoteCDN(
+        manifestURL: URL,
+        expectedSha256: String? = nil
+    ) async throws -> [Preset] {
+        let (data, response) = try await URLSession.shared.data(from: manifestURL)
+
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+
+        // Verify SHA-256 integrity if checksum is provided
+        if let expected = expectedSha256?.lowercased() {
+            let actualHash = SHA256.hash(data: data)
+                .compactMap { String(format: "%02x", $0) }
+                .joined()
+
+            guard actualHash == expected else {
+                throw NSError(
+                    domain: "WayShotCDN",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "SHA-256 checksum mismatch for remote preset manifest."]
+                )
             }
         }
 
-        // Fallback default presets identical to manifest
-        return defaultBuiltinPresets()
+        // Validate JSON schema
+        let remotePresets = try JSONDecoder().decode([Preset].self, from: data)
+
+        // Write to local disk cache atomically
+        try data.write(to: cacheFileURL, options: .atomic)
+
+        return remotePresets
+    }
+
+    /// Verifies the SHA-256 of any local data or file
+    public static func computeSHA256(data: Data) -> String {
+        return SHA256.hash(data: data)
+            .compactMap { String(format: "%02x", $0) }
+            .joined()
     }
 
     private func defaultBuiltinPresets() -> [Preset] {

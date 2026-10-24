@@ -12,7 +12,9 @@ public struct TopActionBar: View {
     public let onToggleSplit: () -> Void
     public let onCompareChange: (Bool) -> Void
     public let onExportClick: () -> Void
+    public let onOpenPaywall: () -> Void
 
+    @ObservedObject private var proManager = ProSubscriptionManager.shared
     @State private var isComparingPressed: Bool = false
 
     public init(
@@ -25,7 +27,8 @@ public struct TopActionBar: View {
         onRedo: @escaping () -> Void,
         onToggleSplit: @escaping () -> Void,
         onCompareChange: @escaping (Bool) -> Void,
-        onExportClick: @escaping () -> Void
+        onExportClick: @escaping () -> Void,
+        onOpenPaywall: @escaping () -> Void = {}
     ) {
         self.canUndo = canUndo
         self.canRedo = canRedo
@@ -37,6 +40,7 @@ public struct TopActionBar: View {
         self.onToggleSplit = onToggleSplit
         self.onCompareChange = onCompareChange
         self.onExportClick = onExportClick
+        self.onOpenPaywall = onOpenPaywall
     }
 
     public var body: some View {
@@ -44,7 +48,7 @@ public struct TopActionBar: View {
             ColorTokens.bgDark
                 .ignoresSafeArea(edges: .top)
 
-            HStack {
+            HStack(spacing: 8) {
                 if hasImage {
                     // Close / Back button to return to Studio Home
                     Button(action: onCloseImage) {
@@ -155,6 +159,24 @@ public struct TopActionBar: View {
 
                     Spacer()
 
+                    // PRO Badge or Crown
+                    Button(action: onOpenPaywall) {
+                        HStack(spacing: 4) {
+                            Image(systemName: proManager.isPro ? "crown.fill" : "crown")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(ColorTokens.retroOrange)
+
+                            Text(proManager.isPro ? "PRO" : "GET PRO")
+                                .font(.system(size: 9.5, weight: .black))
+                                .foregroundColor(proManager.isPro ? ColorTokens.retroOrange : .white)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(ColorTokens.bgSurfaceElevated)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(ColorTokens.retroOrange.opacity(0.4), lineWidth: 1))
+                    }
+
                     // Right Export Button
                     Button(action: onExportClick) {
                         HStack(spacing: 4) {
@@ -171,15 +193,23 @@ public struct TopActionBar: View {
                     }
                 } else {
                     // Home Screen Right Badge
-                    Text("PRO STUDIO")
-                        .font(TypographyTokens.micro)
-                        .tracking(0.8)
-                        .foregroundColor(ColorTokens.cherryPrimary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
+                    Button(action: onOpenPaywall) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: 11))
+                                .foregroundColor(ColorTokens.retroOrange)
+
+                            Text(proManager.isPro ? "PRO ACTIVE" : "PRO STUDIO")
+                                .font(TypographyTokens.micro)
+                                .tracking(0.8)
+                                .foregroundColor(proManager.isPro ? ColorTokens.retroOrange : ColorTokens.cherryPrimary)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
                         .background(ColorTokens.bgSurfaceElevated)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                    }
                 }
             }
             .padding(.horizontal, 12)

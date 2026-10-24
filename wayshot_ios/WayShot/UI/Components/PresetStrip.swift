@@ -6,6 +6,7 @@ public struct PresetStrip: View {
     public let presetIntensity: Float
     public let onSelectPreset: (Preset?) -> Void
     public let onIntensityChange: (Float) -> Void
+    public let onRequirePro: () -> Void
 
     @State private var selectedCategory: String = "All"
 
@@ -14,13 +15,15 @@ public struct PresetStrip: View {
         selectedPresetId: String?,
         presetIntensity: Float,
         onSelectPreset: @escaping (Preset?) -> Void,
-        onIntensityChange: @escaping (Float) -> Void
+        onIntensityChange: @escaping (Float) -> Void,
+        onRequirePro: @escaping () -> Void = {}
     ) {
         self.presets = presets
         self.selectedPresetId = selectedPresetId
         self.presetIntensity = presetIntensity
         self.onSelectPreset = onSelectPreset
         self.onIntensityChange = onIntensityChange
+        self.onRequirePro = onRequirePro
     }
 
     private var categories: [String] {
@@ -108,7 +111,13 @@ public struct PresetStrip: View {
                             isPro: preset.isPro,
                             isSelected: isSelected,
                             gradient: getCamGradient(presetId: preset.id),
-                            onClick: { onSelectPreset(preset) }
+                            onClick: {
+                                if preset.isPro && !ProSubscriptionManager.shared.isPro {
+                                    onRequirePro()
+                                } else {
+                                    onSelectPreset(preset)
+                                }
+                            }
                         )
                     }
                 }
