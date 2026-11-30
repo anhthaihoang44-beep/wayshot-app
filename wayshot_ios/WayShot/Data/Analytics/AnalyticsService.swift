@@ -65,7 +65,7 @@ public final class PrivacyCompliantAnalyticsService: AnalyticsService {
     /// Internal safe logger: Strictly verifies NO image binary or EXIF coordinates are logged
     private func logEvent(name: String, parameters: [String: String]) {
         // ADR-008 Privacy Assertion
-        for (key, value) in parameters {
+        for (key, _) in parameters {
             assert(!key.lowercased().contains("location"), "ADR-008 violation: Location is forbidden")
             assert(!key.lowercased().contains("exif"), "ADR-008 violation: EXIF metadata is forbidden")
             assert(!key.lowercased().contains("image_data"), "ADR-008 violation: User pixels forbidden")

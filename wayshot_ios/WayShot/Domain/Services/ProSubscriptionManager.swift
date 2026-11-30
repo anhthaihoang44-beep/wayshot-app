@@ -53,7 +53,7 @@ public final class ProSubscriptionManager: ObservableObject {
         transactionListenerTask = Task.detached { [weak self] in
             for await result in Transaction.updates {
                 do {
-                    let transaction = try self?.checkVerified(result)
+                    let transaction = try await self?.checkVerified(result)
                     await self?.refreshSubscriptionStatus()
                     await transaction?.finish()
                 } catch {

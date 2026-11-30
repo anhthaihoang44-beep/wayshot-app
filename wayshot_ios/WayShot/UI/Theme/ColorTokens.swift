@@ -10,6 +10,13 @@ extension Color {
             opacity: alpha
         )
     }
+
+    init(hex: String, alpha: Double = 1.0) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&int)
+        self.init(hex: UInt(int), alpha: alpha)
+    }
 }
 
 public enum ColorTokens {
@@ -18,6 +25,7 @@ public enum ColorTokens {
     public static let bgCanvas = Color(hex: 0x000000)
     public static let bgSurface = Color(hex: 0x141620)
     public static let bgSurfaceElevated = Color(hex: 0x1C1E2B)
+    public static let bgCard = bgSurfaceElevated
     public static let bgSurfaceHover = Color(hex: 0x26293A)
     public static let bgGlass = Color(hex: 0x141620, alpha: 0.8)
 
