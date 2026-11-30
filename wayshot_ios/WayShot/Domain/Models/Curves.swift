@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CurvePoint: Codable, Equatable {
+public struct CurvePoint: Codable, Equatable, Sendable {
     public var x: Float // 0.0 to 1.0
     public var y: Float // 0.0 to 1.0
 

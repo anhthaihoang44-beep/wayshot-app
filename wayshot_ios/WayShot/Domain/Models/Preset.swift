@@ -28,7 +28,7 @@ public struct Preset: Codable, Identifiable, Equatable {
         shadowTint: [Float] = [0.0, 0.0, 0.0],
         highlightTint: [Float] = [0.0, 0.0, 0.0],
         grain: Float = 0.0,
-        lutFile: String? = null
+        lutFile: String? = nil
     ) {
         self.id = id
         self.name = name
