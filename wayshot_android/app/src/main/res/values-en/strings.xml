@@ -1,26 +1,28 @@
 <resources>
     <string name="app_name">WayShot</string>
-    <string name="app_tagline">Aesthetic Photo Editor</string>
+    <string name="app_tagline">Aesthetic DigiCam &amp; Photo Editor</string>
     
     <!-- Actions -->
     <string name="pick_image">Choose Photo</string>
+    <string name="change_image">Change</string>
     <string name="export">Export</string>
     <string name="save_to_library">Save to Library</string>
     <string name="share">Share</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
-    <string name="compare">Hold to Compare</string>
+    <string name="compare">Original</string>
+    <string name="split_compare">Split View</string>
     <string name="reset">Reset</string>
     <string name="cancel">Cancel</string>
     <string name="apply">Apply</string>
     
     <!-- Navigation Tools -->
-    <string name="tool_filters">Filters</string>
+    <string name="tool_filters">Cams</string>
     <string name="tool_adjust">Adjust</string>
     <string name="tool_curves">Curves</string>
     <string name="tool_hsl">HSL</string>
     <string name="tool_effects">Effects</string>
-    <string name="tool_crop">Crop</string>
+    <string name="tool_crop">Frame</string>
     <string name="tool_text">Text &amp; Sticker</string>
     <string name="tool_border">Borders</string>
     
@@ -32,7 +34,7 @@
     <string name="adj_warmth">Warmth</string>
     <string name="adj_highlights">Highlights</string>
     <string name="adj_shadows">Shadows</string>
-    <string name="filter_intensity">Filter Intensity</string>
+    <string name="filter_intensity">Cam Intensity</string>
     
     <!-- Effects -->
     <string name="fx_grain">Film Grain</string>
@@ -46,4 +48,9 @@
     <string name="export_success">Saved successfully to Pictures/WayShot!</string>
     <string name="export_failed">Export failed. Please try again.</string>
     <string name="exporting">Rendering high-resolution image…</string>
+    <string name="save_image">Save</string>
+    <string name="save_and_share">Save &amp; Share</string>
+    <string name="export_options">Export High Resolution</string>
+    <string name="format">Format</string>
+    <string name="quality">Quality</string>
 </resources>

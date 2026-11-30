@@ -29,6 +29,10 @@ class WayShotRenderer : GLSurfaceView.Renderer {
     @Volatile
     var isComparingOriginal: Boolean = false
 
+    // Split position: -1.0f = disabled, 0.0f..1.0f = interactive Before/After split line
+    @Volatile
+    var splitPosition: Float = -1.0f
+
     init {
         // Fullscreen quad
         val vertices = floatArrayOf(
@@ -71,18 +75,20 @@ class WayShotRenderer : GLSurfaceView.Renderer {
         activePresetRef.set(preset)
     }
 
+    private var surfaceWidth: Int = 0
+    private var surfaceHeight: Int = 0
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES30.glClearColor(0.04f, 0.05f, 0.08f, 1.0f)
         shaderProgram = GLShaderProgram(Shaders.VERTEX_SHADER, Shaders.FRAGMENT_SHADER)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        GLES30.glViewport(0, 0, width, height)
+        surfaceWidth = width
+        surfaceHeight = height
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-
         // Upload pending bitmap if available
         val pendingBitmap = pendingBitmapRef.getAndSet(null)
         if (pendingBitmap != null && !pendingBitmap.isRecycled) {
@@ -90,8 +96,39 @@ class WayShotRenderer : GLSurfaceView.Renderer {
             pendingBitmap.recycle()
         }
 
-        if (imageTexture.textureId == 0) return
+        // Clear entire surface view
+        if (surfaceWidth > 0 && surfaceHeight > 0) {
+            GLES30.glViewport(0, 0, surfaceWidth, surfaceHeight)
+        }
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+
+        if (imageTexture.textureId == 0 || surfaceWidth <= 0 || surfaceHeight <= 0) return
         val program = shaderProgram ?: return
+
+        // Compute aspect-ratio-preserving fitCenter viewport
+        val imgW = imageTexture.width.toFloat()
+        val imgH = imageTexture.height.toFloat()
+        if (imgW <= 0f || imgH <= 0f) return
+
+        val imageAspect = imgW / imgH
+        val surfaceAspect = surfaceWidth.toFloat() / surfaceHeight.toFloat()
+
+        val viewW: Int
+        val viewH: Int
+        if (imageAspect > surfaceAspect) {
+            // Image is wider than surface: fit width
+            viewW = surfaceWidth
+            viewH = (surfaceWidth / imageAspect).toInt().coerceAtLeast(1)
+        } else {
+            // Image is taller than surface: fit height
+            viewH = surfaceHeight
+            viewW = (surfaceHeight * imageAspect).toInt().coerceAtLeast(1)
+        }
+        val viewX = (surfaceWidth - viewW) / 2
+        val viewY = (surfaceHeight - viewH) / 2
+
+        // Set viewport to the exact aspect ratio of the photo
+        GLES30.glViewport(viewX, viewY, viewW, viewH)
 
         program.use()
 
@@ -118,6 +155,7 @@ class WayShotRenderer : GLSurfaceView.Renderer {
             program.setFloat("uVhsIntensity", 0f)
             program.setInt("uBorderType", 0)
             program.setFloat("uBorderWidth", 0f)
+            program.setFloat("uSplitX", -1.0f)
         } else {
             // Adjustments
             val adj = state.adjustments
@@ -128,6 +166,7 @@ class WayShotRenderer : GLSurfaceView.Renderer {
             program.setFloat("uHighlights", adj.highlights / 300.0f)
             program.setFloat("uShadows", adj.shadows / 300.0f)
             program.setFloat("uSharpen", adj.sharpen / 100.0f)
+            program.setFloat("uSplitX", splitPosition)
 
             // Preset
             if (preset != null && state.presetIntensity > 0.001f) {

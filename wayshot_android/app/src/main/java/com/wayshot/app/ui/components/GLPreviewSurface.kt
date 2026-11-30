@@ -19,20 +19,22 @@ fun GLPreviewSurface(
     state: EditState,
     preset: Preset?,
     isComparingOriginal: Boolean,
+    splitPosition: Float = -1.0f,
     modifier: Modifier = Modifier
 ) {
     val renderer = remember { WayShotRenderer() }
 
-    // Cập nhật bitmap khi có ảnh mới
+    // Update bitmap when changed
     LaunchedEffect(bitmap) {
         if (bitmap != null) {
             renderer.setImageBitmap(bitmap)
         }
     }
 
-    // Cập nhật state và trigger render
-    LaunchedEffect(state, preset, isComparingOriginal) {
+    // Update state and trigger render
+    LaunchedEffect(state, preset, isComparingOriginal, splitPosition) {
         renderer.isComparingOriginal = isComparingOriginal
+        renderer.splitPosition = splitPosition
         renderer.updateState(state, preset)
     }
 
@@ -42,11 +44,12 @@ fun GLPreviewSurface(
             GLSurfaceView(context).apply {
                 setEGLContextClientVersion(3)
                 setRenderer(renderer)
-                renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY // Giữ 60fps mượt mà khi tương tác
+                renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             }
         },
         update = { glView ->
             renderer.isComparingOriginal = isComparingOriginal
+            renderer.splitPosition = splitPosition
             renderer.updateState(state, preset)
             glView.requestRender()
         }

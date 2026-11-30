@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class AspectRatio(val ratio: Float?, val label: String) {
-    ORIGINAL(null, "Gốc"),
+    ORIGINAL(null, "Original"),
     RATIO_1_1(1.0f, "1:1"),
     RATIO_4_5(4f / 5f, "4:5"),
     RATIO_3_4(3f / 4f, "3:4"),
@@ -27,11 +27,11 @@ data class CropTransform(
 
 @Serializable
 enum class BorderType(val label: String) {
-    NONE("Không"),
+    NONE("None"),
     POLAROID("Polaroid"),
     FILM_STRIP("Film Strip"),
-    MINIMAL_WHITE("Viền Trắng"),
-    MINIMAL_BLACK("Viền Đen")
+    MINIMAL_WHITE("White Frame"),
+    MINIMAL_BLACK("Black Frame")
 }
 
 @Serializable

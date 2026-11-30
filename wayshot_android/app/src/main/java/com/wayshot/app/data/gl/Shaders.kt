@@ -54,6 +54,9 @@ object Shaders {
         uniform int uBorderType;     // 0: None, 1: Polaroid, 2: Film Strip, 3: White, 4: Black
         uniform float uBorderWidth;
 
+        // Interactive Before / After Split Slider (-1.0 = disabled, 0.0..1.0 = split position)
+        uniform float uSplitX;
+
         // Rec.709 sRGB Luma
         float getLuma(vec3 color) {
             return dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -190,6 +193,11 @@ object Shaders {
                     uv.y < uBorderWidth || uv.y > (1.0 - uBorderWidth)) {
                     col = vec3(0.0);
                 }
+            }
+
+            // 6. Interactive Before / After Split (Right side is raw original Before)
+            if (uSplitX >= 0.0 && uv.x > uSplitX) {
+                col = texture(uTexture, uv).rgb;
             }
 
             fragColor = vec4(col, 1.0);

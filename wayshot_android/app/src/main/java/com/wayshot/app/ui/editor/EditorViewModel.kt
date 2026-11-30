@@ -57,8 +57,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onImageSelected(uri: Uri) {
         viewModelScope.launch {
-            _uiState.update { it.copy(selectedImageUri = uri, isExporting = true) }
+            _uiState.update { it.copy(selectedImageUri = uri, isExporting = true, exportMessage = "Loading image...") }
             val bitmap = ImageDecoderHelper.decodeSampledBitmapFromUri(getApplication(), uri)
+            if (bitmap == null) {
+                _uiState.update {
+                    it.copy(
+                        isExporting = false,
+                        exportMessage = "Cannot open image. Please try again!"
+                    )
+                }
+                return@launch
+            }
             editSession.reset()
             _uiState.update {
                 it.copy(
@@ -67,9 +76,59 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     selectedPreset = null,
                     canUndo = editSession.canUndo,
                     canRedo = editSession.canRedo,
-                    isExporting = false
+                    isExporting = false,
+                    exportMessage = null
                 )
             }
+        }
+    }
+
+    fun loadSampleImage(initialPresetId: String? = null) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExporting = true, exportMessage = "Loading sample photo...") }
+            val sampleBitmap = com.wayshot.app.data.image.SampleImageGenerator.generateAestheticSampleBitmap()
+            editSession.reset()
+            val initialPreset = if (initialPresetId != null) {
+                _uiState.value.presets.find { it.id == initialPresetId }
+            } else null
+
+            if (initialPreset != null) {
+                val stateWithPreset = editSession.currentState.copy(
+                    selectedPresetId = initialPreset.id,
+                    presetIntensity = initialPreset.defaultIntensity
+                )
+                editSession.pushState(stateWithPreset)
+            }
+
+            _uiState.update {
+                it.copy(
+                    selectedImageUri = Uri.parse("content://wayshot.sample/sample.jpg"),
+                    previewBitmap = sampleBitmap,
+                    editState = editSession.currentState,
+                    selectedPreset = initialPreset,
+                    canUndo = editSession.canUndo,
+                    canRedo = editSession.canRedo,
+                    isExporting = false,
+                    exportMessage = null
+                )
+            }
+        }
+    }
+
+    fun clearImage() {
+        editSession.reset()
+        _uiState.update {
+            it.copy(
+                selectedImageUri = null,
+                previewBitmap = null,
+                selectedPreset = null,
+                editState = editSession.currentState,
+                canUndo = false,
+                canRedo = false,
+                isComparingOriginal = false,
+                exportMessage = null,
+                exportedUri = null
+            )
         }
     }
 
@@ -190,13 +249,17 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val uri = _uiState.value.selectedImageUri ?: return
         viewModelScope.launch {
-            _uiState.update { it.copy(isExporting = true, exportMessage = "Đang kết xuất ảnh chất lượng gốc...") }
+            _uiState.update { it.copy(isExporting = true, exportMessage = "Rendering high-resolution image...") }
 
             try {
                 // Decode full resolution image
-                val fullBitmap = ImageDecoderHelper.decodeFullBitmapFromUri(getApplication(), uri)
+                val fullBitmap = if (uri.toString().startsWith("content://wayshot.sample")) {
+                    com.wayshot.app.data.image.SampleImageGenerator.generateAestheticSampleBitmap(1600, 2000)
+                } else {
+                    ImageDecoderHelper.decodeFullBitmapFromUri(getApplication(), uri)
+                }
                 if (fullBitmap == null) {
-                    _uiState.update { it.copy(isExporting = false, exportMessage = "Lỗi nạp ảnh gốc") }
+                    _uiState.update { it.copy(isExporting = false, exportMessage = "Failed to load source image") }
                     onComplete(null)
                     return@launch
                 }
@@ -222,13 +285,13 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     it.copy(
                         isExporting = false,
                         exportedUri = savedUri,
-                        exportMessage = if (savedUri != null) "Đã lưu ảnh thành công vào Pictures/WayShot!" else "Lưu ảnh thất bại"
+                        exportMessage = if (savedUri != null) "Saved successfully to Pictures/WayShot!" else "Failed to save image"
                     )
                 }
                 onComplete(savedUri)
             } catch (e: Exception) {
                 e.printStackTrace()
-                _uiState.update { it.copy(isExporting = false, exportMessage = "Lỗi kết xuất: ${e.message}") }
+                _uiState.update { it.copy(isExporting = false, exportMessage = "Export error: ${e.message}") }
                 onComplete(null)
             }
         }

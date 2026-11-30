@@ -23,7 +23,7 @@ object ImageDecoderHelper {
             val options = BitmapFactory.Options().apply {
                 inJustDecodeBounds = true
             }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
+            openStream(context, uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, options)
             }
 
@@ -35,7 +35,7 @@ object ImageDecoderHelper {
             options.inPreferredConfig = Bitmap.Config.ARGB_8888
 
             // Bước 3: Giải mã ảnh downsample
-            val sampledBitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+            val sampledBitmap = openStream(context, uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, options)
             } ?: return@withContext null
 
@@ -56,7 +56,7 @@ object ImageDecoderHelper {
             val options = BitmapFactory.Options().apply {
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+            val bitmap = openStream(context, uri)?.use { stream ->
                 BitmapFactory.decodeStream(stream, null, options)
             } ?: return@withContext null
 
@@ -65,6 +65,21 @@ object ImageDecoderHelper {
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    private fun openStream(context: Context, uri: Uri): InputStream? {
+        return try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: Exception) {
+            try {
+                if (uri.path != null) {
+                    val file = java.io.File(uri.path!!)
+                    if (file.exists()) java.io.FileInputStream(file) else null
+                } else null
+            } catch (e2: Exception) {
+                null
+            }
         }
     }
 
@@ -81,7 +96,7 @@ object ImageDecoderHelper {
 
     private fun getExifOrientation(context: Context, uri: Uri): Int {
         return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
+            openStream(context, uri)?.use { stream ->
                 val exif = ExifInterface(stream)
                 exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             } ?: ExifInterface.ORIENTATION_NORMAL

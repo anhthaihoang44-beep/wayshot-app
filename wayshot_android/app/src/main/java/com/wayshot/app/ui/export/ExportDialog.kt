@@ -2,6 +2,7 @@ package com.wayshot.app.ui.export
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,9 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wayshot.app.R
-import com.wayshot.app.ui.theme.AccentPrimary
 import com.wayshot.app.ui.theme.BgSurface
 import com.wayshot.app.ui.theme.BgSurfaceElevated
+import com.wayshot.app.ui.theme.BorderSubtle
+import com.wayshot.app.ui.theme.CherryPrimary
 import com.wayshot.app.ui.theme.TextMuted
 import com.wayshot.app.ui.theme.TextPrimary
 import com.wayshot.app.ui.theme.TextSecondary
@@ -48,9 +50,10 @@ fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = BgSurfaceElevated,
+        shape = RoundedCornerShape(20.dp),
         title = {
             Text(
-                text = "Tuỳ chọn xuất ảnh chất lượng cao",
+                text = "Export High Resolution",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
@@ -62,7 +65,7 @@ fun ExportDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "Ảnh sẽ được render lại trực tiếp trên độ phân giải gốc của ảnh ban đầu và lưu vào thư mục Pictures/WayShot.",
+                    text = "Image will be rendered at full camera resolution via GPU and saved to Pictures/WayShot.",
                     fontSize = 12.sp,
                     color = TextSecondary,
                     lineHeight = 16.sp
@@ -70,31 +73,46 @@ fun ExportDialog(
 
                 // Format selector
                 Text(
-                    text = "ĐỊNH DẠNG TỆP",
-                    fontSize = 11.sp,
+                    text = "FILE FORMAT",
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
                     color = TextMuted
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val formats = listOf(
-                        Bitmap.CompressFormat.JPEG to "JPEG (Aesthetic)",
-                        Bitmap.CompressFormat.PNG to "PNG (Không nén)"
+                        Bitmap.CompressFormat.JPEG to ("JPEG" to "Standard"),
+                        Bitmap.CompressFormat.PNG to ("PNG" to "Lossless")
                     )
-                    formats.forEach { (fmt, label) ->
+                    formats.forEach { (fmt, info) ->
+                        val (title, sub) = info
                         val isSelected = selectedFormat == fmt
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSelected) AccentPrimary else BgSurface)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) CherryPrimary else BgSurface)
+                                .border(1.dp, if (isSelected) CherryPrimary else BorderSubtle, RoundedCornerShape(10.dp))
                                 .clickable { selectedFormat = fmt }
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else TextSecondary
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = title,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) Color.White else TextPrimary
+                                )
+                                Text(
+                                    text = sub,
+                                    fontSize = 10.sp,
+                                    color = if (isSelected) Color.White.copy(alpha = 0.85f) else TextMuted
+                                )
+                            }
                         }
                     }
                 }
@@ -102,27 +120,45 @@ fun ExportDialog(
                 // Quality selector (for JPEG)
                 if (selectedFormat == Bitmap.CompressFormat.JPEG) {
                     Text(
-                        text = "CHẤT LƯỢNG NÉN",
-                        fontSize = 11.sp,
+                        text = "QUALITY",
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
                         color = TextMuted
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(100 to "100% (Gốc)", 95 to "95% (Chuẩn)", 90 to "90% (Nhẹ)").forEach { (q, label) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            Triple(100, "100%", "Ultra"),
+                            Triple(95, "95%", "Best"),
+                            Triple(85, "85%", "Compact")
+                        ).forEach { (q, title, sub) ->
                             val isSelected = selectedQuality == q
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) AccentPrimary else BgSurface)
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) CherryPrimary else BgSurface)
+                                    .border(1.dp, if (isSelected) CherryPrimary else BorderSubtle, RoundedCornerShape(10.dp))
                                     .clickable { selectedQuality = q }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(vertical = 10.dp, horizontal = 2.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isSelected) Color.White else TextSecondary
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = title,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else TextPrimary
+                                    )
+                                    Text(
+                                        text = sub,
+                                        fontSize = 10.sp,
+                                        color = if (isSelected) Color.White.copy(alpha = 0.85f) else TextMuted
+                                    )
+                                }
                             }
                         }
                     }
@@ -137,7 +173,7 @@ fun ExportDialog(
                         onDismiss()
                     }
                 ) {
-                    Text("Lưu & Chia sẻ", color = AccentPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("Share", color = TextSecondary, fontWeight = FontWeight.SemiBold)
                 }
 
                 TextButton(
@@ -146,7 +182,7 @@ fun ExportDialog(
                         onDismiss()
                     }
                 ) {
-                    Text("Lưu vào máy", color = AccentPrimary, fontWeight = FontWeight.Bold)
+                    Text("Save to Gallery", color = CherryPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         },

@@ -81,12 +81,12 @@
 		2026 /* SampleImageGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleImageGenerator.swift; sourceTree = "<group>"; };
 		2027 /* PhotoLibrarySaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrarySaver.swift; sourceTree = "<group>"; };
 		2028 /* ImageIOHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageIOHelper.swift; sourceTree = "<group>"; };
-		2029 /* WayShotShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = WayShotShaders.metal; sourceTree = "<group>"; };
+		2029 /* WayShotShaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders/WayShotShaders.metal; sourceTree = "<group>"; };
 		2030 /* WayShotCoreImagePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WayShotCoreImagePipeline.swift; sourceTree = "<group>"; };
 		2031 /* WayShotMetalRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WayShotMetalRenderer.swift; sourceTree = "<group>"; };
 		2032 /* HeadlessImageExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadlessImageExporter.swift; sourceTree = "<group>"; };
 		2033 /* Pickers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pickers.swift; sourceTree = "<group>"; };
-		2034 /* presets_manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = presets_manifest.json; sourceTree = "<group>"; };
+		2034 /* presets_manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Presets/presets_manifest.json; sourceTree = "<group>"; };
 		2035 /* EditSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditSessionTests.swift; sourceTree = "<group>"; };
 		2036 /* ColorMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorMathTests.swift; sourceTree = "<group>"; };
 		2037 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };

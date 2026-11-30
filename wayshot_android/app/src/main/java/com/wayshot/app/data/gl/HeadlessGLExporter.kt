@@ -124,6 +124,7 @@ object HeadlessGLExporter {
         }
         program.setInt("uBorderType", borderTypeInt)
         program.setFloat("uBorderWidth", state.border.widthPercent)
+        program.setFloat("uSplitX", -1.0f)
 
         // Vertices & TexCoords
         val vertices = floatArrayOf(-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f)
