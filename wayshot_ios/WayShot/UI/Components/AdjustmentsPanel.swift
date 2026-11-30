@@ -26,10 +26,12 @@ public enum AdjustmentItem: String, CaseIterable, Identifiable {
 
 public struct AdjustmentsPanel: View {
     @Binding public var adjustments: Adjustments
+    public let onCommit: () -> Void
     @State private var selectedItem: AdjustmentItem = .brightness
 
-    public init(adjustments: Binding<Adjustments>) {
+    public init(adjustments: Binding<Adjustments>, onCommit: @escaping () -> Void = {}) {
         self._adjustments = adjustments
+        self.onCommit = onCommit
     }
 
     public var body: some View {
@@ -40,43 +42,50 @@ public struct AdjustmentsPanel: View {
                 AestheticSlider(
                     label: "Brightness",
                     value: $adjustments.brightness,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .contrast:
                 AestheticSlider(
                     label: "Contrast",
                     value: $adjustments.contrast,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .saturation:
                 AestheticSlider(
                     label: "Saturation",
                     value: $adjustments.saturation,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .warmth:
                 AestheticSlider(
                     label: "Warmth",
                     value: $adjustments.warmth,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .sharpen:
                 AestheticSlider(
                     label: "Sharpen",
                     value: $adjustments.sharpen,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .highlights:
                 AestheticSlider(
                     label: "Highlights",
                     value: $adjustments.highlights,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .shadows:
                 AestheticSlider(
                     label: "Shadows",
                     value: $adjustments.shadows,
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             }
 
@@ -125,6 +134,7 @@ public struct AdjustmentsPanel: View {
                                     .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)

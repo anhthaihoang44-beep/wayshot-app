@@ -3,7 +3,6 @@ import Combine
 
 public struct EditorUiState {
     public var rawImage: UIImage? = nil
-    public var renderedPreview: UIImage? = nil
     public var presets: [Preset] = []
     public var selectedPreset: Preset? = nil
     public var editState: EditState = EditState()
@@ -12,6 +11,7 @@ public struct EditorUiState {
     public var isComparingOriginal: Bool = false
     public var isExporting: Bool = false
     public var exportMessage: String? = nil
+    public var exportSucceeded: Bool = true
     public var exportedURL: URL? = nil
 
     public init() {}
@@ -23,8 +23,10 @@ public final class EditorViewModel: ObservableObject {
     @Published public private(set) var uiState = EditorUiState()
 
     private let presetRepository: PresetRepository = PresetRepositoryImpl()
-    private let editSession = EditSession()
-    private var renderTask: Task<Void, Never>? = nil
+    private var editSession = EditSession()
+    private var fullResolutionImage: UIImage? = nil
+    private var sourceImageURL: URL? = nil
+    private var isSampleSource: Bool = false
 
     public init() {
         loadPresets()
@@ -45,39 +47,53 @@ public final class EditorViewModel: ObservableObject {
         }
     }
 
-    public func onImageSelected(_ image: UIImage) {
-        let downsampled = ImageIOHelper.downsample(image: image, maxDimension: 1440)
-        editSession.reset()
+    public func onImageSelected(_ result: PickedImageResult) {
+        cleanupPreviousSourceURL()
+        sourceImageURL = result.fileURL
+        isSampleSource = false
 
-        uiState.rawImage = downsampled
+        let preview: UIImage
+        if result.fileURL != nil {
+            preview = result.image
+            fullResolutionImage = nil
+        } else {
+            let normalizedFull = ImageIOHelper.downsample(image: result.image, maxDimension: 4096)
+            fullResolutionImage = normalizedFull
+            preview = ImageIOHelper.downsample(image: normalizedFull, maxDimension: 1440)
+        }
+
+        editSession = EditSession()
+        uiState.rawImage = preview
         uiState.editState = editSession.currentState
         uiState.selectedPreset = nil
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
+        uiState.canUndo = false
+        uiState.canRedo = false
+        uiState.isComparingOriginal = false
         uiState.exportMessage = nil
+        uiState.exportedURL = nil
+    }
 
-        triggerRenderPreview()
+    public func onImageSelected(_ image: UIImage) {
+        onImageSelected(PickedImageResult(image: image, fileURL: nil))
     }
 
     public func loadSampleImage(initialPresetId: String? = nil) {
+        cleanupPreviousSourceURL()
+        sourceImageURL = nil
+        fullResolutionImage = nil
+        isSampleSource = true
+
         uiState.isExporting = true
         uiState.exportMessage = "Loading sample photo..."
 
         let sample = SampleImageGenerator.generateAestheticSampleImage(width: 1080, height: 1350)
-        editSession.reset()
+        editSession = EditSession()
 
         let initialPreset = initialPresetId != nil ? uiState.presets.first(where: { $0.id == initialPresetId }) : nil
         if let preset = initialPreset {
-            let stateWithPreset = EditState(
-                crop: editSession.currentState.crop,
-                adjustments: editSession.currentState.adjustments,
-                curves: editSession.currentState.curves,
-                hsl: editSession.currentState.hsl,
-                selectedPresetId: preset.id,
-                presetIntensity: preset.defaultIntensity,
-                effects: editSession.currentState.effects,
-                border: editSession.currentState.border
-            )
+            var stateWithPreset = editSession.currentState
+            stateWithPreset.selectedPresetId = preset.id
+            stateWithPreset.presetIntensity = preset.defaultIntensity
             editSession.pushState(stateWithPreset)
         }
 
@@ -86,16 +102,20 @@ public final class EditorViewModel: ObservableObject {
         uiState.selectedPreset = initialPreset
         uiState.canUndo = editSession.canUndo
         uiState.canRedo = editSession.canRedo
+        uiState.isComparingOriginal = false
         uiState.isExporting = false
         uiState.exportMessage = nil
-
-        triggerRenderPreview()
+        uiState.exportedURL = nil
     }
 
     public func clearImage() {
-        editSession.reset()
+        cleanupPreviousSourceURL()
+        sourceImageURL = nil
+        fullResolutionImage = nil
+        isSampleSource = false
+        editSession = EditSession()
+
         uiState.rawImage = nil
-        uiState.renderedPreview = nil
         uiState.selectedPreset = nil
         uiState.editState = editSession.currentState
         uiState.canUndo = false
@@ -119,92 +139,69 @@ public final class EditorViewModel: ObservableObject {
         if let p = preset {
             PrivacyCompliantAnalyticsService.shared.logPresetSelected(presetId: p.id, isPro: p.isPro)
         }
-
-        triggerRenderPreview()
     }
 
-    public func setPresetIntensity(_ intensity: Float) {
-        var newState = editSession.currentState
+    public func setPresetIntensity(_ intensity: Float, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.presetIntensity = intensity
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateAdjustments(_ adjustments: Adjustments) {
-        var newState = editSession.currentState
+    public func updateAdjustments(_ adjustments: Adjustments, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.adjustments = adjustments
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateCurves(_ curves: Curves) {
-        var newState = editSession.currentState
+    public func updateCurves(_ curves: Curves, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.curves = curves
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateHsl(_ hsl: HslAdjustment) {
-        var newState = editSession.currentState
+    public func updateHsl(_ hsl: HslAdjustment, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.hsl = hsl
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateEffects(_ effects: Effects) {
-        var newState = editSession.currentState
+    public func updateEffects(_ effects: Effects, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.effects = effects
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateBorder(_ border: Border) {
-        var newState = editSession.currentState
+    public func updateBorder(_ border: Border, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.border = border
-        editSession.pushState(newState)
-
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
-
-        triggerRenderPreview()
+        applyStateChange(newState, recordHistory: recordHistory)
     }
 
-    public func updateCrop(_ crop: CropTransform) {
-        var newState = editSession.currentState
+    public func updateCrop(_ crop: CropTransform, recordHistory: Bool = true) {
+        var newState = uiState.editState
         newState.crop = crop
-        editSession.pushState(newState)
+        applyStateChange(newState, recordHistory: recordHistory)
+    }
 
-        uiState.editState = newState
-        uiState.canUndo = editSession.canUndo
-        uiState.canRedo = editSession.canRedo
+    /// Commits a continuous drag edit as a single clean Undo step.
+    public func commitPendingHistory() {
+        let previewState = uiState.editState
+        if previewState != editSession.currentState {
+            editSession.pushState(previewState)
+            uiState.canUndo = editSession.canUndo
+            uiState.canRedo = editSession.canRedo
+        }
+    }
 
-        triggerRenderPreview()
+    private func applyStateChange(_ newState: EditState, recordHistory: Bool) {
+        if recordHistory {
+            editSession.pushState(newState)
+            uiState.editState = editSession.currentState
+            uiState.canUndo = editSession.canUndo
+            uiState.canRedo = editSession.canRedo
+        } else {
+            uiState.editState = newState
+        }
     }
 
     public func undo() {
@@ -215,8 +212,6 @@ public final class EditorViewModel: ObservableObject {
             uiState.selectedPreset = preset
             uiState.canUndo = editSession.canUndo
             uiState.canRedo = editSession.canRedo
-
-            triggerRenderPreview()
         }
     }
 
@@ -228,8 +223,6 @@ public final class EditorViewModel: ObservableObject {
             uiState.selectedPreset = preset
             uiState.canUndo = editSession.canUndo
             uiState.canRedo = editSession.canRedo
-
-            triggerRenderPreview()
         }
     }
 
@@ -237,37 +230,20 @@ public final class EditorViewModel: ObservableObject {
         uiState.isComparingOriginal = isComparing
     }
 
-    private func triggerRenderPreview() {
-        guard let raw = uiState.rawImage else { return }
-        let state = uiState.editState
-        let preset = uiState.selectedPreset
-
-        renderTask?.cancel()
-        renderTask = Task {
-            let rendered = await Task.detached(priority: .userInitiated) {
-                WayShotCoreImagePipeline.shared.render(
-                    image: raw,
-                    state: state,
-                    preset: preset,
-                    isComparingOriginal: false,
-                    splitPosition: -1.0
-                )
-            }.value
-
-            if !Task.isCancelled {
-                self.uiState.renderedPreview = rendered
-            }
-        }
+    public func dismissExportMessage() {
+        uiState.exportMessage = nil
     }
 
     public func exportImage(
         format: ExportFormat,
         quality: Float,
+        shouldShare: Bool,
         onComplete: @escaping (URL?) -> Void
     ) {
-        guard let source = uiState.rawImage else { return }
+        guard let previewFallback = uiState.rawImage else { return }
 
         uiState.isExporting = true
+        uiState.exportSucceeded = true
         uiState.exportMessage = "Rendering high-resolution image..."
 
         let startTime = Date()
@@ -276,22 +252,48 @@ public final class EditorViewModel: ObservableObject {
             isProFeature: quality >= 1.0
         )
 
+        let state = self.uiState.editState
+        let preset = self.uiState.selectedPreset
+        let srcURL = self.sourceImageURL
+        let storedFullRes = self.fullResolutionImage
+        let useSampleHiRes = self.isSampleSource
+
         Task {
-            let state = self.uiState.editState
-            let preset = self.uiState.selectedPreset
+            let sourceForExport: UIImage = await Task.detached(priority: .userInitiated) {
+                if useSampleHiRes {
+                    return SampleImageGenerator.generateAestheticSampleImage(width: 1600, height: 2000)
+                }
+                if let stored = storedFullRes {
+                    return stored
+                }
+                if let url = srcURL,
+                   let full = ImageIOHelper.decodeFullResolutionImage(from: url, maxExportDimension: 4096) {
+                    return full
+                }
+                return previewFallback
+            }.value
 
             let rendered = await HeadlessImageExporter.renderFullResolution(
-                sourceImage: source,
+                sourceImage: sourceForExport,
                 state: state,
                 preset: preset
             )
 
             do {
-                let savedURL = try await PhotoLibrarySaver.saveImageToGallery(
-                    image: rendered,
-                    format: format,
-                    quality: quality
-                )
+                let outputURL: URL
+                if shouldShare {
+                    outputURL = try PhotoLibrarySaver.encodeToTemporaryFile(
+                        image: rendered,
+                        format: format,
+                        quality: quality
+                    )
+                } else {
+                    outputURL = try await PhotoLibrarySaver.saveImageToGallery(
+                        image: rendered,
+                        format: format,
+                        quality: quality
+                    )
+                }
 
                 let duration = Date().timeIntervalSince(startTime)
                 PrivacyCompliantAnalyticsService.shared.logExportCompleted(
@@ -301,9 +303,10 @@ public final class EditorViewModel: ObservableObject {
                 )
 
                 self.uiState.isExporting = false
-                self.uiState.exportedURL = savedURL
-                self.uiState.exportMessage = "Saved successfully to Photos/WayShot!"
-                onComplete(savedURL)
+                self.uiState.exportedURL = outputURL
+                self.uiState.exportSucceeded = true
+                self.uiState.exportMessage = shouldShare ? nil : "Saved successfully to Photos!"
+                onComplete(outputURL)
             } catch {
                 let duration = Date().timeIntervalSince(startTime)
                 PrivacyCompliantAnalyticsService.shared.logExportCompleted(
@@ -317,9 +320,16 @@ public final class EditorViewModel: ObservableObject {
                 )
 
                 self.uiState.isExporting = false
+                self.uiState.exportSucceeded = false
                 self.uiState.exportMessage = "Export failed: \(error.localizedDescription)"
                 onComplete(nil)
             }
+        }
+    }
+
+    private func cleanupPreviousSourceURL() {
+        if let url = sourceImageURL {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 }

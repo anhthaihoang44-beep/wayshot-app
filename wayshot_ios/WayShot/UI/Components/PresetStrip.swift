@@ -6,7 +6,7 @@ public struct PresetStrip: View {
     public let presetIntensity: Float
     public let onSelectPreset: (Preset?) -> Void
     public let onIntensityChange: (Float) -> Void
-    public let onRequirePro: () -> Void
+    public let onCommitIntensity: () -> Void
 
     @State private var selectedCategory: String = "All"
 
@@ -16,20 +16,22 @@ public struct PresetStrip: View {
         presetIntensity: Float,
         onSelectPreset: @escaping (Preset?) -> Void,
         onIntensityChange: @escaping (Float) -> Void,
-        onRequirePro: @escaping () -> Void = {}
+        onCommitIntensity: @escaping () -> Void = {}
     ) {
         self.presets = presets
         self.selectedPresetId = selectedPresetId
         self.presetIntensity = presetIntensity
         self.onSelectPreset = onSelectPreset
         self.onIntensityChange = onIntensityChange
-        self.onRequirePro = onRequirePro
+        self.onCommitIntensity = onCommitIntensity
     }
 
     private var categories: [String] {
         var cats = ["All"]
-        let distinct = Array(Set(presets.map { $0.category })).sorted()
-        cats.append(contentsOf: distinct)
+        var seen = Set<String>()
+        for preset in presets where seen.insert(preset.category).inserted {
+            cats.append(preset.category)
+        }
         return cats
     }
 
@@ -53,7 +55,12 @@ public struct PresetStrip: View {
                     ),
                     range: 0.0...1.0,
                     defaultValue: 1.0,
-                    isPercentage: true
+                    isPercentage: true,
+                    onEditingChanged: { isEditing in
+                        if !isEditing {
+                            onCommitIntensity()
+                        }
+                    }
                 )
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -80,6 +87,7 @@ public struct PresetStrip: View {
                                         .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                                 )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -111,13 +119,7 @@ public struct PresetStrip: View {
                             isPro: preset.isPro,
                             isSelected: isSelected,
                             gradient: getCamGradient(presetId: preset.id),
-                            onClick: {
-                                if preset.isPro && !ProSubscriptionManager.shared.isPro {
-                                    onRequirePro()
-                                } else {
-                                    onSelectPreset(preset)
-                                }
-                            }
+                            onClick: { onSelectPreset(preset) }
                         )
                     }
                 }

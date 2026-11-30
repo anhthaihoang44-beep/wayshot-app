@@ -92,4 +92,25 @@ final class ADRArchitectureTests: XCTestCase {
         XCTAssertEqual(g, 0.0, accuracy: 0.01)
         XCTAssertEqual(b, 0.0, accuracy: 0.01)
     }
+
+    func testMetalCropLayoutAndCurvesLUT() {
+        let srcSize = CGSize(width: 1080, height: 1350)
+        let squareCrop = CropTransform(aspectRatio: .ratio1_1, rotationDegrees: 0)
+        let squareLayout = WayShotMetalRenderer.cropLayout(for: srcSize, crop: squareCrop)
+        XCTAssertEqual(squareLayout.outputSize.width, 1080, accuracy: 1.0)
+        XCTAssertEqual(squareLayout.outputSize.height, 1080, accuracy: 1.0)
+        XCTAssertEqual(squareLayout.scaleX, 1.0, accuracy: 0.001)
+        XCTAssertEqual(squareLayout.scaleY, 0.8, accuracy: 0.001)
+
+        let rotated = CropTransform(aspectRatio: .original, rotationDegrees: 90)
+        let rotLayout = WayShotMetalRenderer.cropLayout(for: srcSize, crop: rotated)
+        XCTAssertEqual(rotLayout.outputSize.width, 1350, accuracy: 1.0)
+        XCTAssertEqual(rotLayout.outputSize.height, 1080, accuracy: 1.0)
+        XCTAssertEqual(rotLayout.quarterTurns, 1)
+
+        let lut = WayShotMetalRenderer.buildCurvesLUTData(curves: Curves())
+        XCTAssertEqual(lut.count, 256 * 4)
+        XCTAssertEqual(lut[0], 0)
+        XCTAssertEqual(lut[255 * 4], 255)
+    }
 }

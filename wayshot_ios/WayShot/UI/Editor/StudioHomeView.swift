@@ -25,175 +25,213 @@ public struct StudioHomeView: View {
     }
 
     public var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            VStack(spacing: 18) {
-                // Hero Intro Card
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(ColorTokens.brandGradient)
-                            .frame(width: 62, height: 62)
+        ZStack {
+            ColorTokens.bgCanvas
+                .ignoresSafeArea()
 
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(.white)
-                    }
-
-                    VStack(spacing: 4) {
-                        Text("Aesthetic DigiCam & Film")
-                            .font(TypographyTokens.headline)
-                            .foregroundColor(ColorTokens.textPrimary)
-
-                        Text("Shoot & create 35mm film tones, Y2K digicam & vintage aesthetics")
-                            .font(TypographyTokens.body)
-                            .foregroundColor(ColorTokens.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(22)
-                .background(ColorTokens.bgSurface)
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-                .overlay(RoundedRectangle(cornerRadius: 26).stroke(ColorTokens.borderSubtle, lineWidth: 1))
-
-                // Primary Action 1: Take Photo
-                Button(action: onTakePhoto) {
-                    HStack(spacing: 14) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 18) {
+                    // Hero Intro Card
+                    VStack(spacing: 12) {
                         ZStack {
                             Circle()
-                                .fill(Color.white.opacity(0.2))
-                                .frame(width: 46, height: 46)
+                                .fill(ColorTokens.brandGradient)
+                                .frame(width: 62, height: 62)
 
                             Image(systemName: "camera.fill")
-                                .font(.system(size: 22, weight: .bold))
+                                .font(.system(size: 26, weight: .bold))
                                 .foregroundColor(.white)
                         }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Take Photo")
-                                .font(.system(size: 15.5, weight: .bold))
-                                .foregroundColor(.white)
-
-                            Text("Shoot live with retro camera tones")
-                                .font(.system(size: 12))
-                                .foregroundColor(.white.opacity(0.85))
-                        }
-
-                        Spacer()
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 16)
-                    .background(ColorTokens.brandGradient)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                }
-
-                // Primary Action 2: Choose from Gallery
-                Button(action: onPickImage) {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            Circle()
-                                .fill(ColorTokens.bgSurface)
-                                .frame(width: 46, height: 46)
-
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundColor(ColorTokens.cherryPrimary)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Open from Gallery")
-                                .font(.system(size: 15, weight: .bold))
+                        VStack(spacing: 4) {
+                            Text("Aesthetic DigiCam & Film")
+                                .font(TypographyTokens.headline)
                                 .foregroundColor(ColorTokens.textPrimary)
 
-                            Text("Choose existing photo to grade & add effects")
-                                .font(.system(size: 12))
+                            Text("Shoot & create 35mm film tones, Y2K digicam & vintage aesthetics")
+                                .font(TypographyTokens.body)
                                 .foregroundColor(ColorTokens.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .lineSpacing(3)
                         }
-
-                        Spacer()
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 16)
-                    .background(ColorTokens.bgSurfaceElevated)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(ColorTokens.borderSubtle, lineWidth: 1))
-                }
-
-                // Quick Action: Try aesthetic sample shot
-                Button(action: { onTrySample(nil) }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(ColorTokens.cherryPrimary)
-
-                        Text("✨ Try with aesthetic sample photo")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(ColorTokens.textPrimary)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 13)
-                    .background(ColorTokens.bgSurfaceElevated.opacity(0.6))
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(ColorTokens.borderSubtle, lineWidth: 1))
-                }
+                    .padding(22)
+                    .background(ColorTokens.bgSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 26))
+                    .overlay(RoundedRectangle(cornerRadius: 26).stroke(ColorTokens.borderSubtle, lineWidth: 1))
 
-                // Featured Cameras / Presets Showcase Section
-                if !presets.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("FEATURED FILM TONES & AESTHETICS")
-                                .font(.system(size: 11.5, weight: .bold))
-                                .tracking(1)
-                                .foregroundColor(ColorTokens.textSecondary)
+                    // Primary Action 1: Take Photo
+                    Button(action: onTakePhoto) {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.white.opacity(0.2))
+                                    .frame(width: 46, height: 46)
+
+                                Image(systemName: "camera.fill")
+                                    .font(.system(size: 22, weight: .bold))
+                                    .foregroundColor(.white)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Take Photo")
+                                    .font(.system(size: 15.5, weight: .bold))
+                                    .foregroundColor(.white)
+
+                                Text("Shoot live with retro camera tones")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.white.opacity(0.85))
+                            }
 
                             Spacer()
-
-                            Text("\(presets.count) Cams")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(ColorTokens.cherryPrimary)
                         }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 16)
+                        .background(ColorTokens.brandGradient)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                    }
+                    .buttonStyle(.plain)
 
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(presets) { preset in
-                                    Button(action: { onTrySample(preset.id) }) {
-                                        VStack(spacing: 8) {
-                                            ZStack {
-                                                Circle()
-                                                    .fill(getCamGradient(presetId: preset.id))
-                                                    .frame(width: 42, height: 42)
+                    // Primary Action 2: Choose from Gallery
+                    Button(action: onPickImage) {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                Circle()
+                                    .fill(ColorTokens.bgSurface)
+                                    .frame(width: 46, height: 46)
 
-                                                Image(systemName: "camera.fill")
-                                                    .font(.system(size: 18))
-                                                    .foregroundColor(.white)
+                                Image(systemName: "photo.on.rectangle.angled")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundColor(ColorTokens.cherryPrimary)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Open from Gallery")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundColor(ColorTokens.textPrimary)
+
+                                Text("Choose existing photo to grade & add effects")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(ColorTokens.textSecondary)
+                            }
+
+                            Spacer()
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 16)
+                        .background(ColorTokens.bgSurfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    // Quick Action: Try aesthetic sample shot
+                    Button(action: { onTrySample(nil) }) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(ColorTokens.cherryPrimary)
+
+                            Text("✨ Try with aesthetic sample photo")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(ColorTokens.textPrimary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 13)
+                        .background(ColorTokens.bgSurfaceElevated.opacity(0.6))
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    // Featured Cameras / Presets Showcase Section
+                    if !presets.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("FEATURED FILM TONES & AESTHETICS")
+                                    .font(.system(size: 11.5, weight: .bold))
+                                    .tracking(1)
+                                    .foregroundColor(ColorTokens.textSecondary)
+
+                                Spacer()
+
+                                Text("\(presets.count) Cams")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(ColorTokens.cherryPrimary)
+                            }
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(presets) { preset in
+                                        Button(action: { onTrySample(preset.id) }) {
+                                            VStack(spacing: 8) {
+                                                ZStack {
+                                                    Circle()
+                                                        .fill(getCamGradient(presetId: preset.id))
+                                                        .frame(width: 42, height: 42)
+
+                                                    Image(systemName: "camera.fill")
+                                                        .font(.system(size: 18))
+                                                        .foregroundColor(.white)
+                                                }
+
+                                                Text(preset.name)
+                                                    .font(.system(size: 11, weight: .bold))
+                                                    .foregroundColor(ColorTokens.textPrimary)
+                                                    .lineLimit(1)
+
+                                                Text(preset.category)
+                                                    .font(.system(size: 9.5, weight: .medium))
+                                                    .foregroundColor(ColorTokens.textMuted)
                                             }
-
-                                            Text(preset.name)
-                                                .font(.system(size: 11, weight: .bold))
-                                                .foregroundColor(ColorTokens.textPrimary)
-                                                .lineLimit(1)
-
-                                            Text(preset.category)
-                                                .font(.system(size: 9.5, weight: .medium))
-                                                .foregroundColor(ColorTokens.textMuted)
+                                            .frame(width: 120)
+                                            .padding(.vertical, 12)
+                                            .padding(.horizontal, 8)
+                                            .background(ColorTokens.bgSurfaceElevated)
+                                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                                            .overlay(RoundedRectangle(cornerRadius: 18).stroke(ColorTokens.borderSubtle, lineWidth: 1))
                                         }
-                                        .frame(width: 120)
-                                        .padding(.vertical, 12)
-                                        .padding(.horizontal, 8)
-                                        .background(ColorTokens.bgSurfaceElevated)
-                                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                                        .buttonStyle(.plain)
                                     }
                                 }
                             }
                         }
                     }
+
+                    // Privacy guarantee badge (matching Android)
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(ColorTokens.textMuted)
+
+                        Text("100% on-device GPU processing • Completely private")
+                            .font(.system(size: 11.5))
+                            .foregroundColor(ColorTokens.textMuted)
+                    }
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            }
+
+            if isExporting {
+                ZStack {
+                    Color.black.opacity(0.75)
+                        .ignoresSafeArea()
+                    VStack(spacing: 14) {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: ColorTokens.cherryPrimary))
+                            .scaleEffect(1.2)
+
+                        Text(exportMessage ?? "Processing...")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundColor(ColorTokens.textPrimary)
+                    }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
         }
     }
 

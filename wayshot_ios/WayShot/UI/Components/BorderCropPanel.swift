@@ -3,20 +3,70 @@ import SwiftUI
 public struct BorderCropPanel: View {
     @Binding public var crop: CropTransform
     @Binding public var border: Border
+    public let onCommit: () -> Void
 
-    public init(crop: Binding<CropTransform>, border: Binding<Border>) {
+    public init(
+        crop: Binding<CropTransform>,
+        border: Binding<Border>,
+        onCommit: @escaping () -> Void = {}
+    ) {
         self._crop = crop
         self._border = border
+        self.onCommit = onCommit
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Aspect Ratio Section
-            Text("ASPECT RATIO")
-                .font(.system(size: 10.5, weight: .bold))
-                .tracking(1)
-                .foregroundColor(ColorTokens.textMuted)
-                .padding(.horizontal, 16)
+            // Aspect Ratio & Transform Header
+            HStack {
+                Text("ASPECT RATIO")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .tracking(1)
+                    .foregroundColor(ColorTokens.textMuted)
+
+                Spacer()
+
+                HStack(spacing: 8) {
+                    Button(action: {
+                        crop.rotationDegrees = (crop.rotationDegrees + 90) % 360
+                        onCommit()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "rotate.right")
+                                .font(.system(size: 11, weight: .bold))
+                            Text("Rotate")
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundColor(crop.rotationDegrees != 0 ? ColorTokens.cherryPrimary : ColorTokens.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(ColorTokens.bgSurfaceElevated)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: {
+                        crop.flipHorizontal.toggle()
+                        onCommit()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                                .font(.system(size: 10.5, weight: .bold))
+                            Text("Flip")
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundColor(crop.flipHorizontal ? ColorTokens.cherryPrimary : ColorTokens.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(ColorTokens.bgSurfaceElevated)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(ColorTokens.borderSubtle, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -27,9 +77,9 @@ public struct BorderCropPanel: View {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 crop.aspectRatio = ratio
                             }
+                            onCommit()
                         }) {
                             HStack(spacing: 6) {
-                                // Miniature ratio box
                                 miniRatioBox(ratio: ratio, isSelected: isSelected)
 
                                 Text(ratio.label)
@@ -45,6 +95,7 @@ public struct BorderCropPanel: View {
                                     .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -68,6 +119,7 @@ public struct BorderCropPanel: View {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 border.type = bType
                             }
+                            onCommit()
                         }) {
                             Text(bType.label)
                                 .font(.system(size: 11.5, weight: isSelected ? .bold : .medium))
@@ -81,6 +133,7 @@ public struct BorderCropPanel: View {
                                         .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                                 )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -93,7 +146,8 @@ public struct BorderCropPanel: View {
                     value: $border.widthPercent,
                     range: 0.02...0.15,
                     defaultValue: 0.05,
-                    isPercentage: true
+                    isPercentage: true,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
                 .padding(.top, 2)
             }

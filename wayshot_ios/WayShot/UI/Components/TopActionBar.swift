@@ -60,6 +60,7 @@ public struct TopActionBar: View {
                             .clipShape(Circle())
                             .overlay(Circle().stroke(ColorTokens.borderSubtle, lineWidth: 1))
                     }
+                    .buttonStyle(.plain)
                 } else {
                     // App Brand Header on Left
                     HStack(spacing: 9) {
@@ -78,57 +79,68 @@ public struct TopActionBar: View {
                                 .font(.system(size: 14.5, weight: .black))
                                 .tracking(2)
                                 .foregroundColor(ColorTokens.textPrimary)
+                                .lineLimit(1)
 
                             Text("Aesthetic Film & DigiCam")
                                 .font(.system(size: 9, weight: .medium))
                                 .tracking(0.4)
                                 .foregroundColor(ColorTokens.textMuted)
+                                .lineLimit(1)
                         }
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if hasImage {
-                    // Center Editing Capsule
-                    HStack(spacing: 4) {
+                    // Center Editing Capsule matching Android layout
+                    HStack(spacing: 2) {
                         // Undo
                         Button(action: onUndo) {
                             Image(systemName: "arrow.uturn.backward")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(canUndo ? ColorTokens.textPrimary : ColorTokens.textMuted.opacity(0.35))
                                 .frame(width: 28, height: 28)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .disabled(!canUndo)
 
                         // Split Toggle
                         Button(action: onToggleSplit) {
                             HStack(spacing: 3) {
-                                Image(systemName: "slider.horizontal.2")
+                                Image(systemName: "square.split.2x1")
                                     .font(.system(size: 11, weight: .bold))
                                 Text("Split")
                                     .font(.system(size: 10, weight: .bold))
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
                             .foregroundColor(isSplitActive ? .white : ColorTokens.textSecondary)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 5)
                             .background(isSplitActive ? ColorTokens.cherryPrimary : Color.clear)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
 
-                        // RAW hold-to-compare button
+                        // RAW hold-to-compare pill
                         HStack(spacing: 3) {
                             Image(systemName: "eye.fill")
                                 .font(.system(size: 11, weight: .bold))
                             Text("RAW")
                                 .font(.system(size: 10, weight: .bold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .foregroundColor(isComparingPressed ? .white : ColorTokens.textSecondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .background(isComparingPressed ? ColorTokens.cherryPrimary : Color.clear)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .simultaneousGesture(
+                        .contentShape(Rectangle())
+                        .highPriorityGesture(
                             DragGesture(minimumDistance: 0)
                                 .onChanged { _ in
                                     if !isComparingPressed {
@@ -148,7 +160,9 @@ public struct TopActionBar: View {
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(canRedo ? ColorTokens.textPrimary : ColorTokens.textMuted.opacity(0.35))
                                 .frame(width: 28, height: 28)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .disabled(!canRedo)
                     }
                     .padding(.horizontal, 4)
@@ -157,33 +171,17 @@ public struct TopActionBar: View {
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(ColorTokens.borderSubtle, lineWidth: 1))
 
-                    Spacer()
+                    Spacer(minLength: 4)
 
-                    // PRO Badge or Crown
-                    Button(action: onOpenPaywall) {
-                        HStack(spacing: 4) {
-                            Image(systemName: proManager.isPro ? "crown.fill" : "crown")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundColor(ColorTokens.retroOrange)
-
-                            Text(proManager.isPro ? "PRO" : "GET PRO")
-                                .font(.system(size: 9.5, weight: .black))
-                                .foregroundColor(proManager.isPro ? ColorTokens.retroOrange : .white)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(ColorTokens.bgSurfaceElevated)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(ColorTokens.retroOrange.opacity(0.4), lineWidth: 1))
-                    }
-
-                    // Right Export Button
+                    // Right Export Button (clean, never wraps on 375pt iPhone)
                     Button(action: onExportClick) {
                         HStack(spacing: 4) {
                             Image(systemName: "square.and.arrow.down.fill")
                                 .font(.system(size: 12, weight: .bold))
                             Text("Export")
                                 .font(.system(size: 11.5, weight: .bold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, 11)
@@ -191,18 +189,21 @@ public struct TopActionBar: View {
                         .background(ColorTokens.brandGradient)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
+                    .buttonStyle(.plain)
                 } else {
                     // Home Screen Right Badge
                     Button(action: onOpenPaywall) {
                         HStack(spacing: 5) {
                             Image(systemName: "crown.fill")
-                                .font(.system(size: 11))
+                                .font(.system(size: 10.5))
                                 .foregroundColor(ColorTokens.retroOrange)
 
                             Text(proManager.isPro ? "PRO ACTIVE" : "PRO STUDIO")
                                 .font(TypographyTokens.micro)
                                 .tracking(0.8)
                                 .foregroundColor(proManager.isPro ? ColorTokens.retroOrange : ColorTokens.cherryPrimary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -210,6 +211,7 @@ public struct TopActionBar: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(ColorTokens.borderSubtle, lineWidth: 1))
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 12)

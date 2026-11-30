@@ -24,10 +24,12 @@ public enum EffectItem: String, CaseIterable, Identifiable {
 
 public struct EffectsPanel: View {
     @Binding public var effects: Effects
+    public let onCommit: () -> Void
     @State private var selectedItem: EffectItem = .grain
 
-    public init(effects: Binding<Effects>) {
+    public init(effects: Binding<Effects>, onCommit: @escaping () -> Void = {}) {
         self._effects = effects
+        self.onCommit = onCommit
     }
 
     public var body: some View {
@@ -37,37 +39,43 @@ public struct EffectsPanel: View {
                 AestheticSlider(
                     label: "Film Grain Intensity",
                     value: $effects.grain,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .dust:
                 AestheticSlider(
                     label: "Dust & Scratches",
                     value: $effects.dust,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .leaks:
                 AestheticSlider(
                     label: "Light Leaks",
                     value: $effects.leaks,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .glow:
                 AestheticSlider(
                     label: "Soft Glow Diffusion",
                     value: $effects.glow,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .chroma:
                 AestheticSlider(
                     label: "Chroma Prism Separation",
                     value: $effects.chroma,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             case .vhs:
                 AestheticSlider(
                     label: "VHS Scanline Distortion",
                     value: $effects.vhs,
-                    range: 0...100
+                    range: 0...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             }
 
@@ -115,6 +123,7 @@ public struct EffectsPanel: View {
                                     .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)

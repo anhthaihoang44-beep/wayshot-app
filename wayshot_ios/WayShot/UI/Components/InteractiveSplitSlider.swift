@@ -12,9 +12,22 @@ public struct InteractiveSplitSlider: View {
     }
 
     public var body: some View {
-        let splitX = CGFloat(splitPosition) * canvasWidth
+        let safeWidth = max(1, canvasWidth)
+        let safeHeight = max(1, canvasHeight)
+        let splitX = CGFloat(splitPosition) * safeWidth
 
         ZStack {
+            // Full-canvas drag area so user can slide from anywhere on the photo (like Android)
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { gesture in
+                            let newPos = Float(gesture.location.x / safeWidth)
+                            splitPosition = max(0.02, min(0.98, newPos))
+                        }
+                )
+
             // Floating Before / After Badges
             VStack {
                 HStack {
@@ -45,14 +58,16 @@ public struct InteractiveSplitSlider: View {
 
                 Spacer()
             }
+            .allowsHitTesting(false)
 
             // Vertical crisp white divider line
             Rectangle()
                 .fill(Color.white)
-                .frame(width: 2)
-                .position(x: splitX, y: canvasHeight / 2)
+                .frame(width: 2, height: safeHeight)
+                .position(x: splitX, y: safeHeight / 2)
+                .allowsHitTesting(false)
 
-            // Draggable center handle
+            // Center handle
             ZStack {
                 Circle()
                     .fill(Color.white)
@@ -63,14 +78,9 @@ public struct InteractiveSplitSlider: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(.black)
             }
-            .position(x: splitX, y: canvasHeight / 2)
-            .gesture(
-                DragGesture()
-                    .onChanged { gesture in
-                        let newPos = Float(gesture.location.x / canvasWidth)
-                        splitPosition = max(0.02, min(0.98, newPos))
-                    }
-            )
+            .position(x: splitX, y: safeHeight / 2)
+            .allowsHitTesting(false)
         }
+        .frame(width: safeWidth, height: safeHeight)
     }
 }

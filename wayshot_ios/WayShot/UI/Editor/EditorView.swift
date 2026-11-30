@@ -1,4 +1,10 @@
 import SwiftUI
+import Metal
+
+private struct ShareFileItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
 
 public struct EditorView: View {
     @StateObject private var viewModel = EditorViewModel()
@@ -10,9 +16,10 @@ public struct EditorView: View {
 
     @State private var isCameraPresented: Bool = false
     @State private var isPhotoPickerPresented: Bool = false
-    @State private var isShareSheetPresented: Bool = false
     @State private var isPaywallPresented: Bool = false
-    @State private var shareURL: URL? = nil
+    @State private var shareItem: ShareFileItem? = nil
+
+    private let hasMetalDevice = MTLCreateSystemDefaultDevice() != nil
 
     public init() {}
 
@@ -30,7 +37,10 @@ public struct EditorView: View {
                     canRedo: uiState.canRedo,
                     hasImage: uiState.rawImage != nil,
                     isSplitActive: isSplitActive,
-                    onCloseImage: { viewModel.clearImage() },
+                    onCloseImage: {
+                        isSplitActive = false
+                        viewModel.clearImage()
+                    },
                     onUndo: { viewModel.undo() },
                     onRedo: { viewModel.redo() },
                     onToggleSplit: {
@@ -48,14 +58,17 @@ public struct EditorView: View {
                     }
                 )
 
-                if let displayImage = (uiState.isComparingOriginal ? uiState.rawImage : uiState.renderedPreview) ?? uiState.rawImage {
-                    // Photo Editing Canvas Area
+                if let rawImage = uiState.rawImage {
+                    // Photo Editing Canvas Area (60fps Metal GPU Pipeline)
                     GeometryReader { geometry in
-                        let imageAspect = displayImage.size.width / displayImage.size.height
-                        let containerWidth = geometry.size.width
-                        let containerHeight = geometry.size.height
+                        let cropLayout = WayShotMetalRenderer.cropLayout(
+                            for: rawImage.size,
+                            crop: uiState.editState.crop
+                        )
+                        let imageAspect = max(0.01, cropLayout.outputSize.width / max(1, cropLayout.outputSize.height))
+                        let containerWidth = max(1, geometry.size.width)
+                        let containerHeight = max(1, geometry.size.height)
 
-                        // Calculate fit-center aspect ratio dimensions
                         let fittedSize: CGSize = {
                             let containerAspect = containerWidth / containerHeight
                             if imageAspect > containerAspect {
@@ -71,39 +84,31 @@ public struct EditorView: View {
 
                         ZStack {
                             ColorTokens.bgCanvas
-                                .ignoresSafeArea()
 
-                            // Aspect-ratio-locked Canvas
                             ZStack {
-                                if isSplitActive && !uiState.isComparingOriginal, let raw = uiState.rawImage {
-                                    // Split View: Left side rendered, Right side raw
-                                    ZStack {
-                                        Image(uiImage: displayImage)
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: fittedSize.width, height: fittedSize.height)
-
-                                        // Raw image clipped to right side of split line
-                                        Image(uiImage: raw)
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: fittedSize.width, height: fittedSize.height)
-                                            .clipShape(
-                                                SplitClipShape(splitFraction: CGFloat(splitPosition))
-                                            )
-
-                                        // Interactive Draggable Split Divider Line & Handle
-                                        InteractiveSplitSlider(
-                                            splitPosition: $splitPosition,
-                                            canvasWidth: fittedSize.width,
-                                            canvasHeight: fittedSize.height
-                                        )
-                                    }
+                                if hasMetalDevice {
+                                    MetalPreviewView(
+                                        sourceImage: rawImage,
+                                        editState: uiState.editState,
+                                        preset: uiState.selectedPreset,
+                                        isComparingOriginal: uiState.isComparingOriginal,
+                                        splitPosition: (isSplitActive && !uiState.isComparingOriginal) ? splitPosition : -1.0
+                                    )
+                                    .frame(width: fittedSize.width, height: fittedSize.height)
                                 } else {
-                                    Image(uiImage: displayImage)
+                                    Image(uiImage: rawImage)
                                         .resizable()
                                         .scaledToFit()
                                         .frame(width: fittedSize.width, height: fittedSize.height)
+                                }
+
+                                // Interactive Draggable Split Slider (full canvas drag area)
+                                if isSplitActive && !uiState.isComparingOriginal {
+                                    InteractiveSplitSlider(
+                                        splitPosition: $splitPosition,
+                                        canvasWidth: fittedSize.width,
+                                        canvasHeight: fittedSize.height
+                                    )
                                 }
 
                                 // Comparing RAW indicator
@@ -128,6 +133,7 @@ public struct EditorView: View {
 
                                         Spacer()
                                     }
+                                    .allowsHitTesting(false)
                                 }
 
                                 // Retro LED Date Stamp Simulation in Bottom Right
@@ -143,6 +149,7 @@ public struct EditorView: View {
                                             .padding(.bottom, 12)
                                     }
                                 }
+                                .allowsHitTesting(false)
 
                                 // Exporting loading spinner
                                 if uiState.isExporting {
@@ -161,6 +168,36 @@ public struct EditorView: View {
                                 }
                             }
                             .frame(width: fittedSize.width, height: fittedSize.height)
+                            .clipped()
+
+                            // Floating Export / Status Toast Banner
+                            if let message = uiState.exportMessage, !uiState.isExporting {
+                                VStack {
+                                    Spacer()
+                                    HStack(spacing: 8) {
+                                        Image(systemName: uiState.exportSucceeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                            .font(.system(size: 14, weight: .bold))
+                                            .foregroundColor(uiState.exportSucceeded ? Color(hex: "#10B981") : ColorTokens.retroOrange)
+
+                                        Text(message)
+                                            .font(.system(size: 12.5, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                    }
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(ColorTokens.bgSurfaceElevated.opacity(0.95))
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(ColorTokens.borderMedium, lineWidth: 1))
+                                    .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+                                    .padding(.horizontal, 20)
+                                    .padding(.bottom, 14)
+                                }
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .onTapGesture {
+                                    viewModel.dismissExportMessage()
+                                }
+                            }
                         }
                     }
 
@@ -174,49 +211,52 @@ public struct EditorView: View {
                                     selectedPresetId: uiState.editState.selectedPresetId,
                                     presetIntensity: uiState.editState.presetIntensity,
                                     onSelectPreset: { viewModel.selectPreset($0) },
-                                    onIntensityChange: { viewModel.setPresetIntensity($0) },
-                                    onRequirePro: { isPaywallPresented = true }
+                                    onIntensityChange: { viewModel.setPresetIntensity($0, recordHistory: false) },
+                                    onCommitIntensity: { viewModel.commitPendingHistory() }
                                 )
                             case .adjust:
                                 AdjustmentsPanel(
                                     adjustments: Binding(
                                         get: { uiState.editState.adjustments },
-                                        set: { viewModel.updateAdjustments($0) }
-                                    )
+                                        set: { viewModel.updateAdjustments($0, recordHistory: false) }
+                                    ),
+                                    onCommit: { viewModel.commitPendingHistory() }
                                 )
                             case .curves:
                                 CurvesPanel(
                                     curves: Binding(
                                         get: { uiState.editState.curves },
-                                        set: { viewModel.updateCurves($0) }
+                                        set: { viewModel.updateCurves($0, recordHistory: false) }
                                     ),
-                                    onRequirePro: { isPaywallPresented = true }
+                                    onCommit: { viewModel.commitPendingHistory() }
                                 )
                             case .hsl:
                                 HslPanel(
                                     hsl: Binding(
                                         get: { uiState.editState.hsl },
-                                        set: { viewModel.updateHsl($0) }
+                                        set: { viewModel.updateHsl($0, recordHistory: false) }
                                     ),
-                                    onRequirePro: { isPaywallPresented = true }
+                                    onCommit: { viewModel.commitPendingHistory() }
                                 )
                             case .effects:
                                 EffectsPanel(
                                     effects: Binding(
                                         get: { uiState.editState.effects },
-                                        set: { viewModel.updateEffects($0) }
-                                    )
+                                        set: { viewModel.updateEffects($0, recordHistory: false) }
+                                    ),
+                                    onCommit: { viewModel.commitPendingHistory() }
                                 )
                             case .borderCrop:
                                 BorderCropPanel(
                                     crop: Binding(
                                         get: { uiState.editState.crop },
-                                        set: { viewModel.updateCrop($0) }
+                                        set: { viewModel.updateCrop($0, recordHistory: false) }
                                     ),
                                     border: Binding(
                                         get: { uiState.editState.border },
-                                        set: { viewModel.updateBorder($0) }
-                                    )
+                                        set: { viewModel.updateBorder($0, recordHistory: false) }
+                                    ),
+                                    onCommit: { viewModel.commitPendingHistory() }
                                 )
                             }
                         }
@@ -244,54 +284,49 @@ public struct EditorView: View {
                 }
             }
         }
+        // Auto-dismiss export feedback toast after 3 seconds
+        .task(id: uiState.exportMessage) {
+            guard uiState.exportMessage != nil, !uiState.isExporting else { return }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            if !Task.isCancelled {
+                viewModel.dismissExportMessage()
+            }
+        }
         // Export Dialog
         .overlay(
             ExportDialog(
                 isPresented: isExportDialogOpen,
                 onDismiss: { isExportDialogOpen = false },
                 onConfirmExport: { format, quality, shouldShare in
-                    viewModel.exportImage(format: format, quality: quality) { savedURL in
+                    viewModel.exportImage(format: format, quality: quality, shouldShare: shouldShare) { savedURL in
                         if shouldShare, let url = savedURL {
-                            self.shareURL = url
-                            self.isShareSheetPresented = true
+                            self.shareItem = ShareFileItem(url: url)
                         }
                     }
                 }
             )
         )
-        // Camera sheet
-        .sheet(isPresented: $isCameraPresented) {
-            CameraPickerView(isPresented: $isCameraPresented) { image in
-                viewModel.onImageSelected(image)
+        // Camera full screen cover (prevents sheet layout glitch on iOS)
+        .fullScreenCover(isPresented: $isCameraPresented) {
+            CameraPickerView(isPresented: $isCameraPresented) { result in
+                viewModel.onImageSelected(result)
             }
+            .ignoresSafeArea()
         }
         // Photo Picker sheet
         .sheet(isPresented: $isPhotoPickerPresented) {
-            PhotoPickerView(isPresented: $isPhotoPickerPresented) { image in
-                viewModel.onImageSelected(image)
+            PhotoPickerView(isPresented: $isPhotoPickerPresented) { result in
+                viewModel.onImageSelected(result)
             }
         }
-        // Share sheet
-        .sheet(isPresented: $isShareSheetPresented) {
-            if let url = shareURL {
-                ShareSheet(activityItems: [url])
-            }
+        // Share sheet using identifiable item so URL is always ready
+        .sheet(item: $shareItem) { item in
+            ShareSheet(activityItems: [item.url])
         }
         // Pro Paywall sheet (ADR-007)
         .sheet(isPresented: $isPaywallPresented) {
             ProPaywallView(sourceTrigger: "editor_upgrade")
         }
-    }
-}
-
-public struct SplitClipShape: Shape {
-    public var splitFraction: CGFloat
-
-    public func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let startX = rect.width * splitFraction
-        path.addRect(CGRect(x: startX, y: 0, width: rect.width - startX, height: rect.height))
-        return path
     }
 }
 

@@ -2,12 +2,12 @@ import SwiftUI
 
 public struct HslPanel: View {
     @Binding public var hsl: HslAdjustment
+    public let onCommit: () -> Void
     @State private var selectedBand: HslBand = .red
-    public let onRequirePro: () -> Void
 
-    public init(hsl: Binding<HslAdjustment>, onRequirePro: @escaping () -> Void = {}) {
+    public init(hsl: Binding<HslAdjustment>, onCommit: @escaping () -> Void = {}) {
         self._hsl = hsl
-        self.onRequirePro = onRequirePro
+        self.onCommit = onCommit
     }
 
     private func colorForBand(_ band: HslBand) -> Color {
@@ -24,22 +24,18 @@ public struct HslPanel: View {
     }
 
     public var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             // Band Selector
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(HslBand.allCases) { band in
                         let isSelected = band == selectedBand
                         let channel = hsl.bands[band] ?? HslChannel()
-                        let isModified = channel.hue != 0 || channel.saturation != 0 || channel.luminance != 0
+                        let isModified = Int(round(channel.hue)) != 0 ||
+                            Int(round(channel.saturation)) != 0 ||
+                            Int(round(channel.luminance)) != 0
 
-                        Button(action: {
-                            if !ProSubscriptionManager.shared.isPro {
-                                onRequirePro()
-                            } else {
-                                selectedBand = band
-                            }
-                        }) {
+                        Button(action: { selectedBand = band }) {
                             VStack(spacing: 4) {
                                 ZStack {
                                     Circle()
@@ -66,6 +62,7 @@ public struct HslPanel: View {
                                 }
                             }
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -75,14 +72,15 @@ public struct HslPanel: View {
             // Sliders for the active band
             let activeChannel = hsl.bands[selectedBand] ?? HslChannel()
 
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 AestheticSlider(
                     label: "\(selectedBand.rawValue) Hue",
                     value: Binding(
                         get: { activeChannel.hue },
                         set: { updateBand(hue: $0, sat: activeChannel.saturation, lum: activeChannel.luminance) }
                     ),
-                    range: -180...180
+                    range: -180...180,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
 
                 AestheticSlider(
@@ -91,7 +89,8 @@ public struct HslPanel: View {
                         get: { activeChannel.saturation },
                         set: { updateBand(hue: activeChannel.hue, sat: $0, lum: activeChannel.luminance) }
                     ),
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
 
                 AestheticSlider(
@@ -100,17 +99,14 @@ public struct HslPanel: View {
                         get: { activeChannel.luminance },
                         set: { updateBand(hue: activeChannel.hue, sat: activeChannel.saturation, lum: $0) }
                     ),
-                    range: -100...100
+                    range: -100...100,
+                    onEditingChanged: { if !$0 { onCommit() } }
                 )
             }
         }
     }
 
     private func updateBand(hue: Float, sat: Float, lum: Float) {
-        if !ProSubscriptionManager.shared.isPro {
-            onRequirePro()
-            return
-        }
         var newBands = hsl.bands
         newBands[selectedBand] = HslChannel(hue: hue, saturation: sat, luminance: lum)
         hsl.bands = newBands

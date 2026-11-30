@@ -1,12 +1,23 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import UniformTypeIdentifiers
+
+public struct PickedImageResult {
+    public let image: UIImage
+    public let fileURL: URL?
+
+    public init(image: UIImage, fileURL: URL? = nil) {
+        self.image = image
+        self.fileURL = fileURL
+    }
+}
 
 public struct CameraPickerView: UIViewControllerRepresentable {
     @Binding public var isPresented: Bool
-    public let onImageCaptured: (UIImage) -> Void
+    public let onImageCaptured: (PickedImageResult) -> Void
 
-    public init(isPresented: Binding<Bool>, onImageCaptured: @escaping (UIImage) -> Void) {
+    public init(isPresented: Binding<Bool>, onImageCaptured: @escaping (PickedImageResult) -> Void) {
         self._isPresented = isPresented
         self.onImageCaptured = onImageCaptured
     }
@@ -40,7 +51,8 @@ public struct CameraPickerView: UIViewControllerRepresentable {
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
             if let image = info[.originalImage] as? UIImage {
-                parent.onImageCaptured(image)
+                let normalized = ImageIOHelper.normalizedUpOrientation(image)
+                parent.onImageCaptured(PickedImageResult(image: normalized, fileURL: nil))
             }
             parent.isPresented = false
         }
@@ -53,9 +65,9 @@ public struct CameraPickerView: UIViewControllerRepresentable {
 
 public struct PhotoPickerView: UIViewControllerRepresentable {
     @Binding public var isPresented: Bool
-    public let onImageSelected: (UIImage) -> Void
+    public let onImageSelected: (PickedImageResult) -> Void
 
-    public init(isPresented: Binding<Bool>, onImageSelected: @escaping (UIImage) -> Void) {
+    public init(isPresented: Binding<Bool>, onImageSelected: @escaping (PickedImageResult) -> Void) {
         self._isPresented = isPresented
         self.onImageSelected = onImageSelected
     }
@@ -85,13 +97,40 @@ public struct PhotoPickerView: UIViewControllerRepresentable {
 
         public func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             parent.isPresented = false
-            guard let provider = results.first?.itemProvider,
-                  provider.canLoadObject(ofClass: UIImage.self) else { return }
+            guard let provider = results.first?.itemProvider else { return }
 
+            if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+                provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
+                    if let sourceURL = url {
+                        let tempURL = FileManager.default.temporaryDirectory
+                            .appendingPathComponent("wayshot_src_\(UUID().uuidString)")
+                            .appendingPathExtension(sourceURL.pathExtension.isEmpty ? "jpg" : sourceURL.pathExtension)
+                        do {
+                            try FileManager.default.copyItem(at: sourceURL, to: tempURL)
+                            if let preview = ImageIOHelper.decodeDownsampledImage(from: tempURL, maxDimension: 1440) {
+                                DispatchQueue.main.async {
+                                    self.parent.onImageSelected(PickedImageResult(image: preview, fileURL: tempURL))
+                                }
+                                return
+                            }
+                        } catch {
+                            // Fall through to loadObject fallback below
+                        }
+                    }
+                    self.loadViaUIImageFallback(provider: provider)
+                }
+            } else {
+                loadViaUIImageFallback(provider: provider)
+            }
+        }
+
+        private func loadViaUIImageFallback(provider: NSItemProvider) {
+            guard provider.canLoadObject(ofClass: UIImage.self) else { return }
             provider.loadObject(ofClass: UIImage.self) { image, _ in
                 if let uiImage = image as? UIImage {
+                    let normalized = ImageIOHelper.normalizedUpOrientation(uiImage)
                     DispatchQueue.main.async {
-                        self.parent.onImageSelected(uiImage)
+                        self.parent.onImageSelected(PickedImageResult(image: normalized, fileURL: nil))
                     }
                 }
             }

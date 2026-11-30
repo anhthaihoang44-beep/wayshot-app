@@ -56,6 +56,8 @@ public struct ToolNavigationBar: View {
                             Text(tab.rawValue)
                                 .font(.system(size: 9.5, weight: isSelected ? .bold : .medium))
                                 .foregroundColor(isSelected ? .white : ColorTokens.textSecondary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
 
                             // Active dot indicator
                             Circle()

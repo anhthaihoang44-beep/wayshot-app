@@ -62,6 +62,7 @@ public struct ExportDialog: View {
                                         .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                                 )
                             }
+                            .buttonStyle(.plain)
                         }
                     }
 
@@ -98,6 +99,7 @@ public struct ExportDialog: View {
                                             .stroke(isSelected ? ColorTokens.cherryPrimary : ColorTokens.borderSubtle, lineWidth: 1)
                                     )
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -111,6 +113,7 @@ public struct ExportDialog: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
+                        .buttonStyle(.plain)
 
                         Button(action: {
                             onConfirmExport(selectedFormat, selectedQuality, true)
@@ -125,6 +128,7 @@ public struct ExportDialog: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(ColorTokens.borderSubtle, lineWidth: 1))
                         }
+                        .buttonStyle(.plain)
 
                         Button(action: {
                             onConfirmExport(selectedFormat, selectedQuality, false)
@@ -138,6 +142,7 @@ public struct ExportDialog: View {
                                 .background(ColorTokens.brandGradient)
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                         }
+                        .buttonStyle(.plain)
                     }
                     .padding(.top, 8)
                 }

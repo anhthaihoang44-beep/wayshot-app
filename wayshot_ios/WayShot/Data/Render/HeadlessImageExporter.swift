@@ -8,7 +8,14 @@ public enum HeadlessImageExporter {
         preset: Preset?
     ) async -> UIImage {
         return await Task.detached(priority: .userInitiated) {
-            WayShotCoreImagePipeline.shared.render(
+            if let metalResult = WayShotMetalRenderer.renderOffscreen(
+                image: sourceImage,
+                state: state,
+                preset: preset
+            ) {
+                return metalResult
+            }
+            return WayShotCoreImagePipeline.shared.render(
                 image: sourceImage,
                 state: state,
                 preset: preset,

@@ -32,7 +32,8 @@ public final class WayShotCoreImagePipeline {
             return image
         }
 
-        guard let cgImage = image.cgImage else { return image }
+        let orientedImage = ImageIOHelper.normalizedUpOrientation(image)
+        guard let cgImage = orientedImage.cgImage else { return image }
         let width = cgImage.width
         let height = cgImage.height
 
